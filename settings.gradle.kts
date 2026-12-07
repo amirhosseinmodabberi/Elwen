@@ -11,7 +11,7 @@ pluginManagement {
         maven {
             url = uri("https://maven.myket.ir/")
         }
-        gradlePluginPortal()
+//        gradlePluginPortal()
     }
 }
 dependencyResolutionManagement {
@@ -24,6 +24,7 @@ dependencyResolutionManagement {
 //        mavenCentral()
     }
 }
+
 
 rootProject.name = "Elwen"
 include(":app")
