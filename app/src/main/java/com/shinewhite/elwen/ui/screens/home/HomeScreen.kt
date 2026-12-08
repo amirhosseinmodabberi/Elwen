@@ -1,5 +1,9 @@
 package com.shinewhite.elwen.ui.screens.home
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,47 +20,32 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shinewhite.elwen.ui.components.ElwenScreenHeader
-import com.shinewhite.elwen.ui.components.ElwenSectionHeader
-import com.shinewhite.elwen.ui.theme.ElwenDimens
-import com.shinewhite.elwen.ui.theme.ElwenTheme
-import com.shinewhite.elwen.ui.theme.Green100
-import com.shinewhite.elwen.ui.theme.Green300
-import com.shinewhite.elwen.ui.theme.Green700
-import com.shinewhite.elwen.ui.theme.Green800
-import com.shinewhite.elwen.ui.theme.Green900
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import android.Manifest
-import android.os.Build
-
-private const val sampleCurrentSongId = 2L
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shinewhite.elwen.ui.components.ElwenScreenHeader
+import com.shinewhite.elwen.ui.components.ElwenSectionHeader
+import com.shinewhite.elwen.ui.components.coverGradientFor
+import com.shinewhite.elwen.ui.theme.ElwenDimens
+import com.shinewhite.elwen.ui.theme.ElwenTheme
+import com.shinewhite.elwen.ui.theme.Green700
+import com.shinewhite.elwen.ui.theme.Green800
+import com.shinewhite.elwen.ui.theme.Green900
 
 private val recentCardGradients = listOf(
     listOf(Green800, Green700),
     listOf(Green900, Green700),
     listOf(Green700, Green800)
-)
-
-private val songCoverGradients = listOf(
-    listOf(Green700, Green300),
-    listOf(Green800, Green700),
-    listOf(Green300, Green100),
-    listOf(Green900, Green300),
-    listOf(Green700, Green100)
 )
 
 @Composable
@@ -93,21 +82,25 @@ fun HomeScreen(
         HomeUiState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
+
         is HomeUiState.Error -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(text = state.message, color = MaterialTheme.colorScheme.onBackground)
         }
+
         is HomeUiState.Success -> when {
             state.allSongs.isEmpty() && !hasPermission -> AudioPermissionContent(
                 onAllowClick = { permissionLauncher.launch(audioPermission) },
                 onOpenSettingsClick = { context.openAppSettings() },
                 modifier = modifier
             )
+
             state.allSongs.isEmpty() && state.isScanning -> Box(
                 modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator()
             }
+
             state.allSongs.isEmpty() -> EmptyLibraryContent(state.scanError, modifier)
             else -> HomeContent(
                 recentSongs = state.recentSongs,
@@ -146,7 +139,7 @@ private fun HomeContent(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding(),
-        contentPadding = PaddingValues(bottom = ElwenDimens.bottomBarSpace)
+        contentPadding = PaddingValues(bottom = ElwenDimens.bottomBarSpace + ElwenDimens.miniPlayerSpace)
     ) {
         item {
             ElwenScreenHeader(
@@ -194,8 +187,8 @@ private fun HomeContent(
         items(allSongs, key = { it.id }) { song ->
             SongRow(
                 song = song,
-                coverColors = songCoverGradients[(song.id % songCoverGradients.size).toInt()],
                 isPlaying = song.id == currentSongId,
+                coverColors = coverGradientFor(song.id),
                 onClick = { onSongClick(song) },
                 onFavoriteClick = { onFavoriteClick(song) },
                 onMoreClick = {},

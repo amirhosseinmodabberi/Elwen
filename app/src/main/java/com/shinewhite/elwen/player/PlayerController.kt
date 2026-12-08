@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
 import androidx.core.content.ContextCompat
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -14,7 +15,9 @@ import com.shinewhite.elwen.database.repository.SongRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,8 +30,9 @@ class PlayerController @Inject constructor(
     @ApplicationContext private val context: Context,
     private val songRepository: SongRepository
 ) {
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var progressJob: Job? = null
     private var controller: MediaController? = null
 
     private val _state = MutableStateFlow(PlayerState())
@@ -37,11 +41,12 @@ class PlayerController @Inject constructor(
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             publish(player)
+            trackProgress(player)
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val songId = mediaItem?.mediaId?.toLongOrNull() ?: return
-            scope.launch { songRepository.markPlayed(songId) }
+            ioScope.launch { songRepository.markPlayed(songId) }
         }
     }
 
@@ -61,6 +66,32 @@ class PlayerController @Inject constructor(
         if (player.isPlaying) player.pause() else player.play()
     }
 
+    fun skipToNext() {
+        controller?.seekToNext()
+    }
+
+    fun skipToPrevious() {
+        controller?.seekToPrevious()
+    }
+
+    fun seekTo(positionMs: Long) {
+        controller?.seekTo(positionMs)
+    }
+
+    fun toggleShuffle() {
+        val player = controller ?: return
+        player.shuffleModeEnabled = !player.shuffleModeEnabled
+    }
+
+    fun cycleRepeatMode() {
+        val player = controller ?: return
+        player.repeatMode = when (player.repeatMode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
+        }
+    }
+
     private fun connect() {
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
         val future = MediaController.Builder(context, token).buildAsync()
@@ -69,15 +100,41 @@ class PlayerController @Inject constructor(
                 controller = connected
                 connected.addListener(listener)
                 publish(connected)
+                trackProgress(connected)
             }
         }, ContextCompat.getMainExecutor(context))
     }
 
+    // The player has no position callback, so the position is polled while playing
+    private fun trackProgress(player: Player) {
+        progressJob?.cancel()
+        if (!player.isPlaying) return
+        progressJob = mainScope.launch {
+            while (true) {
+                publish(player)
+                delay(PROGRESS_INTERVAL_MS)
+            }
+        }
+    }
+
     private fun publish(player: Player) {
+        val item = player.currentMediaItem
         _state.value = PlayerState(
-            currentSongId = player.currentMediaItem?.mediaId?.toLongOrNull(),
-            isPlaying = player.isPlaying
+            currentSongId = item?.mediaId?.toLongOrNull(),
+            title = item?.mediaMetadata?.title?.toString().orEmpty(),
+            artist = item?.mediaMetadata?.artist?.toString().orEmpty(),
+            isPlaying = player.isPlaying,
+            positionMs = player.currentPosition,
+            durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: 0L,
+            shuffleEnabled = player.shuffleModeEnabled,
+            repeatMode = player.repeatMode.toRepeatMode()
         )
+    }
+
+    private fun Int.toRepeatMode(): RepeatMode = when (this) {
+        Player.REPEAT_MODE_ALL -> RepeatMode.All
+        Player.REPEAT_MODE_ONE -> RepeatMode.One
+        else -> RepeatMode.Off
     }
 
     private fun SongEntity.toMediaItem(): MediaItem {
@@ -93,5 +150,9 @@ class PlayerController @Inject constructor(
                     .build()
             )
             .build()
+    }
+
+    private companion object {
+        const val PROGRESS_INTERVAL_MS = 500L
     }
 }

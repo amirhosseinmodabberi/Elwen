@@ -1,0 +1,282 @@
+package com.shinewhite.elwen.ui.screens.player
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shinewhite.elwen.player.RepeatMode
+import com.shinewhite.elwen.ui.components.GlassIconButton
+import com.shinewhite.elwen.ui.components.coverGradientFor
+import com.shinewhite.elwen.ui.components.coverIconTint
+import com.shinewhite.elwen.ui.screens.home.formatDuration
+import com.shinewhite.elwen.ui.theme.ElwenDimens
+import com.shinewhite.elwen.ui.theme.ElwenTheme
+
+@Composable
+fun NowPlayingScreen(
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: PlayerViewmodel = hiltViewModel()
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    NowPlayingContent(
+        state = state,
+        onBackClick = onBackClick,
+        onFavoriteClick = viewModel::onFavoriteClick,
+        onPlayPauseClick = viewModel::onPlayPauseClick,
+        onNextClick = viewModel::onNextClick,
+        onPreviousClick = viewModel::onPreviousClick,
+        onShuffleClick = viewModel::onShuffleClick,
+        onRepeatClick = viewModel::onRepeatClick,
+        onSeek = viewModel::onSeek,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun NowPlayingContent(
+    state: PlayerUiState,
+    onBackClick: () -> Unit,
+    onFavoriteClick: () -> Unit,
+    onPlayPauseClick: () -> Unit,
+    onNextClick: () -> Unit,
+    onPreviousClick: () -> Unit,
+    onShuffleClick: () -> Unit,
+    onRepeatClick: () -> Unit,
+    onSeek: (Float) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val coverShape = RoundedCornerShape(ElwenDimens.nowPlayingCoverCorner)
+    val coverColors = coverGradientFor(state.songId ?: 0L)
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = ElwenDimens.screenPadding, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(24.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            GlassIconButton(
+                icon = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = "Close",
+                onClick = onBackClick
+            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "PLAYING FROM",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.primary
+                )
+                Text(
+                    text = "Library",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onBackground
+                )
+            }
+            // Keeps the title centered
+            Spacer(Modifier.size(ElwenDimens.cardActionSize))
+        }
+
+        Box(
+            modifier = Modifier
+                .size(ElwenDimens.nowPlayingCoverSize)
+                .shadow(
+                    elevation = 40.dp,
+                    shape = coverShape,
+                    ambientColor = colors.primary,
+                    spotColor = colors.primary
+                )
+                .clip(coverShape)
+                .background(Brush.horizontalGradient(coverColors)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.MusicNote,
+                contentDescription = null,
+                tint = coverIconTint(coverColors),
+                modifier = Modifier.size(120.dp)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = state.title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = state.artist,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            GlassIconButton(
+                icon = if (state.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                contentDescription = "Favorite",
+                onClick = onFavoriteClick
+            )
+        }
+
+        Column {
+            PlayerProgressBar(progress = state.progress, onSeek = onSeek)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = formatDuration(state.positionMs),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.primary
+                )
+                Text(
+                    text = formatDuration(state.durationMs),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.primary
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onShuffleClick) {
+                Icon(
+                    imageVector = Icons.Rounded.Shuffle,
+                    contentDescription = "Shuffle",
+                    tint = if (state.shuffleEnabled) colors.onBackground else colors.primary.copy(alpha = 0.6f)
+                )
+            }
+            IconButton(onClick = onPreviousClick, modifier = Modifier.size(56.dp)) {
+                Icon(
+                    imageVector = Icons.Rounded.SkipPrevious,
+                    contentDescription = "Previous",
+                    tint = colors.onBackground,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+            IconButton(
+                onClick = onPlayPauseClick,
+                modifier = Modifier
+                    .size(ElwenDimens.playPauseButtonSize)
+                    .background(colors.primary, CircleShape)
+            ) {
+                Icon(
+                    imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (state.isPlaying) "Pause" else "Play",
+                    tint = colors.onPrimary,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+            IconButton(onClick = onNextClick, modifier = Modifier.size(56.dp)) {
+                Icon(
+                    imageVector = Icons.Rounded.SkipNext,
+                    contentDescription = "Next",
+                    tint = colors.onBackground,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+            IconButton(onClick = onRepeatClick) {
+                Icon(
+                    imageVector = if (state.repeatMode == RepeatMode.One) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                    contentDescription = "Repeat",
+                    tint = if (state.repeatMode == RepeatMode.Off) colors.primary.copy(alpha = 0.6f) else colors.onBackground
+                )
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF051F20)
+@Composable
+private fun NowPlayingContentPreview() {
+    ElwenTheme {
+        NowPlayingContent(
+            state = PlayerUiState(
+                songId = 1,
+                title = "Midnight Drive",
+                artist = "Lunar Echo",
+                isFavorite = true,
+                isPlaying = true,
+                positionMs = 88_000,
+                durationMs = 222_000,
+                shuffleEnabled = true,
+                repeatMode = RepeatMode.All
+            ),
+            onBackClick = {},
+            onFavoriteClick = {},
+            onPlayPauseClick = {},
+            onNextClick = {},
+            onPreviousClick = {},
+            onShuffleClick = {},
+            onRepeatClick = {},
+            onSeek = {}
+        )
+    }
+}

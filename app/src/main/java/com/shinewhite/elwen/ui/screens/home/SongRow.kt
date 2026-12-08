@@ -25,11 +25,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.shinewhite.elwen.ui.components.coverIconTint
 import com.shinewhite.elwen.ui.components.glass
 import com.shinewhite.elwen.ui.theme.ElwenDimens
 import com.shinewhite.elwen.ui.theme.ElwenTheme
@@ -101,16 +102,15 @@ fun SongRow(
 }
 
 @Composable
-private fun SongCover(gradientColors: List<Color>) {
-    // Dark icon on light covers so it stays readable
-    val iconTint = if (gradientColors.last().luminance() > 0.5f) {
-        Green800
-    } else {
-        MaterialTheme.colorScheme.onBackground
-    }
+fun SongCover(
+    gradientColors: List<Color>,
+    modifier: Modifier = Modifier,
+    size: Dp = ElwenDimens.songCoverSize,
+    iconSize: Dp = 22.dp
+) {
     Box(
-        modifier = Modifier
-            .size(ElwenDimens.songCoverSize)
+        modifier = modifier
+            .size(size)
             .clip(RoundedCornerShape(ElwenDimens.songCoverCorner))
             .background(Brush.horizontalGradient(gradientColors)),
         contentAlignment = Alignment.Center
@@ -118,8 +118,8 @@ private fun SongCover(gradientColors: List<Color>) {
         Icon(
             imageVector = Icons.Rounded.MusicNote,
             contentDescription = null,
-            tint = iconTint,
-            modifier = Modifier.size(22.dp)
+            tint = coverIconTint(gradientColors),
+            modifier = Modifier.size(iconSize)
         )
     }
 }

@@ -20,4 +20,10 @@ object ElwenDimens {
     val songCoverSize = 52.dp
     val songCoverCorner = 14.dp
     val songRowCorner = 22.dp
+    val miniPlayerSpacing = 12.dp
+    // Space below lists for the mini player (64.dp bar + spacing)
+    val miniPlayerSpace = 76.dp
+    val nowPlayingCoverSize = 300.dp
+    val nowPlayingCoverCorner = 44.dp
+    val playPauseButtonSize = 76.dp
 }

@@ -37,4 +37,7 @@ interface SongDao {
 
     @Query("UPDATE songs SET lastPlayedAt = :playedAt WHERE id = :songId")
     suspend fun setLastPlayed(songId: Long, playedAt: Long)
+
+    @Query("SELECT * FROM songs WHERE id = :songId")
+    fun observeSong(songId: Long): Flow<SongEntity?>
 }
