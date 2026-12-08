@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shinewhite.elwen.ui.components.ElwenScreenHeader
 import com.shinewhite.elwen.ui.components.ElwenSectionHeader
@@ -31,10 +32,26 @@ import com.shinewhite.elwen.ui.theme.Green700
 import com.shinewhite.elwen.ui.theme.Green800
 import com.shinewhite.elwen.ui.theme.Green900
 
+private const val sampleCurrentSongId = 2L
+
+private val recentCardGradients = listOf(
+    listOf(Green800, Green700),
+    listOf(Green900, Green700),
+    listOf(Green700, Green800)
+)
+
+private val songCoverGradients = listOf(
+    listOf(Green700, Green300),
+    listOf(Green800, Green700),
+    listOf(Green300, Green100),
+    listOf(Green900, Green300),
+    listOf(Green700, Green100)
+)
+
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
-    viewModel: HomeScreenViewmodel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+    viewModel: HomeScreenViewmodel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -55,19 +72,6 @@ fun HomeScreen(
     }
 }
 
-private val recentCardGradients = listOf(
-    listOf(Green800, Green700),
-    listOf(Green900, Green700),
-    listOf(Green700, Green800)
-)
-
-private val songCoverGradients = listOf(
-    listOf(Green700, Green300),
-    listOf(Green800, Green700),
-    listOf(Green300, Green100),
-    listOf(Green900, Green300),
-    listOf(Green700, Green100)
-)
 @Composable
 private fun HomeContent(
     recentSongs: List<Song>,
