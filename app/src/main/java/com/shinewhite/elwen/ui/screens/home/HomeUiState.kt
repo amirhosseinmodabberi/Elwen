@@ -6,7 +6,9 @@ sealed interface HomeUiState {
         val recentSongs: List<Song>,
         val allSongs: List<Song>,
         val isScanning: Boolean,
-        val scanError: String?
+        val scanError: String?,
+        val currentSongId: Long?,
+        val isPlaying: Boolean
     ) : HomeUiState
     data class Error(val message: String) : HomeUiState
 }

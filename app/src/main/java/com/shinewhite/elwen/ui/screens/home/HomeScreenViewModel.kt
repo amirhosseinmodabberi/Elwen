@@ -11,10 +11,13 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.shinewhite.elwen.database.entity.SongEntity
+import com.shinewhite.elwen.player.PlayerController
 
 @HiltViewModel
 class HomeScreenViewmodel @Inject constructor(
-    private val songRepository: SongRepository
+    private val songRepository: SongRepository,
+    private val playerController: PlayerController
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
@@ -22,6 +25,7 @@ class HomeScreenViewmodel @Inject constructor(
 
     private val isScanning = MutableStateFlow(false)
     private val scanError = MutableStateFlow<String?>(null)
+    private var libraryEntities: List<SongEntity> = emptyList()
 
     init {
         loadData()
@@ -33,13 +37,17 @@ class HomeScreenViewmodel @Inject constructor(
                 songRepository.observeRecentSongs(),
                 songRepository.observeAllSongs(),
                 isScanning,
-                scanError
-            ) { recent, all, scanning, error ->
+                scanError,
+                playerController.state
+            ) { recent, all, scanning, error, player ->
+                libraryEntities = all
                 HomeUiState.Success(
                     recentSongs = recent.map { it.toSong() },
                     allSongs = all.map { it.toSong() },
                     isScanning = scanning,
-                    scanError = error
+                    scanError = error,
+                    currentSongId = player.currentSongId,
+                    isPlaying = player.isPlaying
                 )
             }
                 .catch { _uiState.value = HomeUiState.Error(it.message ?: "Could not load songs") }
@@ -63,5 +71,14 @@ class HomeScreenViewmodel @Inject constructor(
             songRepository.setFavorite(song.id, !song.isFavorite)
                 .onFailure { _uiState.value = HomeUiState.Error(it.message ?: "Could not update favorite") }
         }
+    }
+
+    fun onSongClick(song: Song) {
+        if (song.id == playerController.state.value.currentSongId) {
+            playerController.togglePlayPause()
+            return
+        }
+        val index = libraryEntities.indexOfFirst { it.id == song.id }
+        if (index >= 0) playerController.play(libraryEntities, index)
     }
 }

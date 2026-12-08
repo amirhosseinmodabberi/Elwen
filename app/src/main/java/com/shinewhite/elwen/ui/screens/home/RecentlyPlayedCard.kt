@@ -36,11 +36,14 @@ import com.shinewhite.elwen.ui.theme.ElwenDimens
 import com.shinewhite.elwen.ui.theme.ElwenTheme
 import com.shinewhite.elwen.ui.theme.Green700
 import com.shinewhite.elwen.ui.theme.Green800
+import androidx.compose.material.icons.rounded.Pause
+
 
 @Composable
 fun RecentlyPlayedCard(
     song: Song,
     gradientColors: List<Color>,
+    isPlaying: Boolean,
     onPlayClick: () -> Unit,
     onFavoriteClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -111,8 +114,8 @@ fun RecentlyPlayedCard(
                     .background(colors.onBackground, CircleShape)
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.PlayArrow,
-                    contentDescription = "Play",
+                    imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (isPlaying) "Pause" else "Play",
                     tint = colors.background,
                     modifier = Modifier.size(28.dp)
                 )
@@ -128,6 +131,7 @@ private fun RecentlyPlayedCardPreview() {
         RecentlyPlayedCard(
             song = Song(1, "Midnight Drive", "Lunar Echo", "3:42", true),
             gradientColors = listOf(Green800, Green700),
+            isPlaying = false,
             onPlayClick = {},
             onFavoriteClick = {}
         )

@@ -40,6 +40,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import android.Manifest
+import android.os.Build
 
 private const val sampleCurrentSongId = 2L
 
@@ -73,8 +75,18 @@ fun HomeScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         hasPermission = context.hasAudioPermission()
     }
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {}
+
     LaunchedEffect(hasPermission) {
-        if (hasPermission) viewModel.scanSongs()
+        if (hasPermission) {
+            viewModel.scanSongs()
+            // Needed on Android 13+ to show the playback notification
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
     }
 
     when (val state = uiState) {
@@ -100,7 +112,9 @@ fun HomeScreen(
             else -> HomeContent(
                 recentSongs = state.recentSongs,
                 allSongs = state.allSongs,
-                currentSongId = null,
+                currentSongId = state.currentSongId,
+                isPlaying = state.isPlaying,
+                onSongClick = viewModel::onSongClick,
                 onFavoriteClick = viewModel::onFavoriteClick,
                 modifier = modifier
             )
@@ -123,6 +137,8 @@ private fun HomeContent(
     recentSongs: List<Song>,
     allSongs: List<Song>,
     currentSongId: Long?,
+    isPlaying: Boolean,
+    onSongClick: (Song) -> Unit,
     onFavoriteClick: (Song) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -158,7 +174,8 @@ private fun HomeContent(
                         RecentlyPlayedCard(
                             song = song,
                             gradientColors = recentCardGradients[index % recentCardGradients.size],
-                            onPlayClick = {},
+                            isPlaying = isPlaying && song.id == currentSongId,
+                            onPlayClick = { onSongClick(song) },
                             onFavoriteClick = { onFavoriteClick(song) }
                         )
                     }
@@ -179,7 +196,7 @@ private fun HomeContent(
                 song = song,
                 coverColors = songCoverGradients[(song.id % songCoverGradients.size).toInt()],
                 isPlaying = song.id == currentSongId,
-                onClick = {},
+                onClick = { onSongClick(song) },
                 onFavoriteClick = { onFavoriteClick(song) },
                 onMoreClick = {},
                 modifier = Modifier.padding(horizontal = ElwenDimens.screenPadding / 2)
@@ -203,7 +220,9 @@ private fun HomeScreenPreview() {
             recentSongs = previewSongs.take(3),
             allSongs = previewSongs,
             currentSongId = 2,
-            onFavoriteClick = {}
+            onFavoriteClick = {},
+            isPlaying = true,
+            onSongClick = {}
         )
     }
 }

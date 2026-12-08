@@ -34,4 +34,7 @@ interface SongDao {
 
     @Query("DELETE FROM songs WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<Long>)
+
+    @Query("UPDATE songs SET lastPlayedAt = :playedAt WHERE id = :songId")
+    suspend fun setLastPlayed(songId: Long, playedAt: Long)
 }

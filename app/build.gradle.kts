@@ -79,4 +79,7 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.compose.ui.test.junit4)
+
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.session)
 }

@@ -24,6 +24,9 @@ class SongRepository @Inject constructor(
     suspend fun setFavorite(songId: Long, isFavorite: Boolean): Result<Unit> =
         runCatching { songDao.setFavorite(songId, isFavorite) }
 
+    suspend fun markPlayed(songId: Long): Result<Unit> =
+        runCatching { songDao.setLastPlayed(songId, System.currentTimeMillis()) }
+
     suspend fun scanSongs(): Result<Unit> = runCatching {
         val scanned = scanner.scan()
         database.withTransaction {
