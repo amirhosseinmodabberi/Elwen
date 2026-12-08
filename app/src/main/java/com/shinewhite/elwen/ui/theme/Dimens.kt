@@ -17,4 +17,7 @@ object ElwenDimens {
     val recentCardCorner = 32.dp
     val cardActionSize = 48.dp
     val playButtonSize = 60.dp
+    val songCoverSize = 52.dp
+    val songCoverCorner = 14.dp
+    val songRowCorner = 22.dp
 }

@@ -39,7 +39,7 @@ import com.shinewhite.elwen.ui.theme.Green800
 
 @Composable
 fun RecentlyPlayedCard(
-    song: RecentSong,
+    song: Song,
     gradientColors: List<Color>,
     onPlayClick: () -> Unit,
     onFavoriteClick: () -> Unit,
@@ -126,7 +126,7 @@ fun RecentlyPlayedCard(
 private fun RecentlyPlayedCardPreview() {
     ElwenTheme {
         RecentlyPlayedCard(
-            song = RecentSong(1, "Midnight Drive", "Lunar Echo", "3:42", true),
+            song = Song(1, "Midnight Drive", "Lunar Echo", "3:42", true),
             gradientColors = listOf(Green800, Green700),
             onPlayClick = {},
             onFavoriteClick = {}

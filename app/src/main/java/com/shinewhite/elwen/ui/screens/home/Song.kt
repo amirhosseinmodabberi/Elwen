@@ -1,6 +1,6 @@
 package com.shinewhite.elwen.ui.screens.home
 
-data class RecentSong(
+data class Song(
     val id: Long,
     val title: String,
     val artist: String,
