@@ -31,6 +31,15 @@ import com.shinewhite.elwen.ui.theme.Green300
 import com.shinewhite.elwen.ui.theme.Green700
 import com.shinewhite.elwen.ui.theme.Green800
 import com.shinewhite.elwen.ui.theme.Green900
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 
 private const val sampleCurrentSongId = 2L
 
@@ -53,7 +62,20 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     viewModel: HomeScreenViewmodel = hiltViewModel()
 ) {
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var hasPermission by remember { mutableStateOf(context.hasAudioPermission()) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> hasPermission = granted }
+
+    // The user may grant the permission from the system settings screen
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        hasPermission = context.hasAudioPermission()
+    }
+    LaunchedEffect(hasPermission) {
+        if (hasPermission) viewModel.scanSongs()
+    }
 
     when (val state = uiState) {
         HomeUiState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -62,12 +84,36 @@ fun HomeScreen(
         is HomeUiState.Error -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(text = state.message, color = MaterialTheme.colorScheme.onBackground)
         }
-        is HomeUiState.Success -> HomeContent(
-            recentSongs = state.recentSongs,
-            allSongs = state.allSongs,
-            currentSongId = null,
-            onFavoriteClick = viewModel::onFavoriteClick,
-            modifier = modifier
+        is HomeUiState.Success -> when {
+            state.allSongs.isEmpty() && !hasPermission -> AudioPermissionContent(
+                onAllowClick = { permissionLauncher.launch(audioPermission) },
+                onOpenSettingsClick = { context.openAppSettings() },
+                modifier = modifier
+            )
+            state.allSongs.isEmpty() && state.isScanning -> Box(
+                modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+            state.allSongs.isEmpty() -> EmptyLibraryContent(state.scanError, modifier)
+            else -> HomeContent(
+                recentSongs = state.recentSongs,
+                allSongs = state.allSongs,
+                currentSongId = null,
+                onFavoriteClick = viewModel::onFavoriteClick,
+                modifier = modifier
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyLibraryContent(errorMessage: String?, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(
+            text = errorMessage ?: "No songs found on this device",
+            color = MaterialTheme.colorScheme.onBackground
         )
     }
 }

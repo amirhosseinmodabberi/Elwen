@@ -20,31 +20,41 @@ class HomeScreenViewmodel @Inject constructor(
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
-    init {
-        seedSampleData()
-        loadData()
-    }
+    private val isScanning = MutableStateFlow(false)
+    private val scanError = MutableStateFlow<String?>(null)
 
-    private fun seedSampleData() {
-        viewModelScope.launch {
-            songRepository.seedSampleSongsIfEmpty()
-                .onFailure { _uiState.value = HomeUiState.Error(it.message ?: "Could not load songs") }
-        }
+    init {
+        loadData()
     }
 
     private fun loadData() {
         viewModelScope.launch {
             combine(
                 songRepository.observeRecentSongs(),
-                songRepository.observeAllSongs()
-            ) { recent, all ->
+                songRepository.observeAllSongs(),
+                isScanning,
+                scanError
+            ) { recent, all, scanning, error ->
                 HomeUiState.Success(
                     recentSongs = recent.map { it.toSong() },
-                    allSongs = all.map { it.toSong() }
+                    allSongs = all.map { it.toSong() },
+                    isScanning = scanning,
+                    scanError = error
                 )
             }
                 .catch { _uiState.value = HomeUiState.Error(it.message ?: "Could not load songs") }
                 .collect { _uiState.value = it }
+        }
+    }
+
+    fun scanSongs() {
+        if (isScanning.value) return
+        viewModelScope.launch {
+            isScanning.value = true
+            scanError.value = null
+            songRepository.scanSongs()
+                .onFailure { scanError.value = it.message ?: "Could not scan songs" }
+            isScanning.value = false
         }
     }
 

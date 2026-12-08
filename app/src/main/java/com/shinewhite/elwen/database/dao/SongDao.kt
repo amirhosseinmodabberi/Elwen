@@ -16,12 +16,22 @@ interface SongDao {
     @Query("SELECT * FROM songs WHERE lastPlayedAt IS NOT NULL ORDER BY lastPlayedAt DESC LIMIT :limit")
     fun observeRecentSongs(limit: Int): Flow<List<SongEntity>>
 
-    @Query("SELECT COUNT(*) FROM songs")
-    suspend fun count(): Int
+    @Query("UPDATE songs SET isFavorite = :isFavorite WHERE id = :songId")
+    suspend fun setFavorite(songId: Long, isFavorite: Boolean)
 
+    // IGNORE keeps favorites and play history of songs that already exist
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertSongs(songs: List<SongEntity>)
 
-    @Query("UPDATE songs SET isFavorite = :isFavorite WHERE id = :songId")
-    suspend fun setFavorite(songId: Long, isFavorite: Boolean)
+    @Query(
+        "UPDATE songs SET title = :title, artist = :artist, durationMs = :durationMs, " +
+                "contentUri = :contentUri WHERE id = :id"
+    )
+    suspend fun updateMetadata(id: Long, title: String, artist: String, durationMs: Long, contentUri: String)
+
+    @Query("SELECT id FROM songs")
+    suspend fun getAllIds(): List<Long>
+
+    @Query("DELETE FROM songs WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
 }
