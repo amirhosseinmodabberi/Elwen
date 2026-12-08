@@ -1,6 +1,7 @@
 package com.shinewhite.elwen.ui.screens.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,29 +12,48 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shinewhite.elwen.ui.components.ElwenScreenHeader
 import com.shinewhite.elwen.ui.components.ElwenSectionHeader
 import com.shinewhite.elwen.ui.theme.ElwenDimens
+import com.shinewhite.elwen.ui.theme.ElwenTheme
 import com.shinewhite.elwen.ui.theme.Green100
 import com.shinewhite.elwen.ui.theme.Green300
 import com.shinewhite.elwen.ui.theme.Green700
 import com.shinewhite.elwen.ui.theme.Green800
 import com.shinewhite.elwen.ui.theme.Green900
 
-// Temporary sample data until the database is connected
-private val sampleSongs = listOf(
-    Song(1, "Midnight Drive", "Lunar Echo", "3:42", true),
-    Song(2, "Ocean Eyes", "Nova Sky", "4:05", false),
-    Song(3, "Golden Hour", "Kaya Rowe", "3:18", false),
-    Song(4, "Afterglow", "The Velvet", "2:57", true),
-    Song(5, "Slow Motion", "Aria Bloom", "3:33", false),
-    Song(6, "Northern Lights", "Echo Valley", "4:21", false),
-    Song(7, "Paper Planes", "Juno", "3:09", false)
-)
+@Composable
+fun HomeScreen(
+    modifier: Modifier = Modifier,
+    viewModel: HomeScreenViewmodel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-private const val sampleCurrentSongId = 2L
+    when (val state = uiState) {
+        HomeUiState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        is HomeUiState.Error -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(text = state.message, color = MaterialTheme.colorScheme.onBackground)
+        }
+        is HomeUiState.Success -> HomeContent(
+            recentSongs = state.recentSongs,
+            allSongs = state.allSongs,
+            currentSongId = null,
+            onFavoriteClick = viewModel::onFavoriteClick,
+            modifier = modifier
+        )
+    }
+}
 
 private val recentCardGradients = listOf(
     listOf(Green800, Green700),
@@ -48,9 +68,14 @@ private val songCoverGradients = listOf(
     listOf(Green900, Green300),
     listOf(Green700, Green100)
 )
-
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
+private fun HomeContent(
+    recentSongs: List<Song>,
+    allSongs: List<Song>,
+    currentSongId: Long?,
+    onFavoriteClick: (Song) -> Unit,
+    modifier: Modifier = Modifier
+) {
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -59,36 +84,38 @@ fun HomeScreen(modifier: Modifier = Modifier) {
     ) {
         item {
             ElwenScreenHeader(
-                subtitle = "Offline library · 248 songs",
+                subtitle = "Offline library · ${allSongs.size} songs",
                 title = "Your Music",
                 onSearchClick = {},
                 modifier = Modifier.padding(horizontal = ElwenDimens.screenPadding)
             )
         }
-        item {
-            ElwenSectionHeader(
-                title = "Recently Played",
-                actionText = "See all",
-                modifier = Modifier.padding(horizontal = ElwenDimens.screenPadding)
-            )
-        }
-        item { Spacer(Modifier.height(ElwenDimens.sectionSpacing)) }
-        item {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = ElwenDimens.screenPadding),
-                horizontalArrangement = Arrangement.spacedBy(ElwenDimens.carouselSpacing)
-            ) {
-                itemsIndexed(sampleSongs.take(3), key = { _, song -> song.id }) { index, song ->
-                    RecentlyPlayedCard(
-                        song = song,
-                        gradientColors = recentCardGradients[index % recentCardGradients.size],
-                        onPlayClick = {},
-                        onFavoriteClick = {}
-                    )
+        if (recentSongs.isNotEmpty()) {
+            item {
+                ElwenSectionHeader(
+                    title = "Recently Played",
+                    actionText = "See all",
+                    modifier = Modifier.padding(horizontal = ElwenDimens.screenPadding)
+                )
+            }
+            item { Spacer(Modifier.height(ElwenDimens.sectionSpacing)) }
+            item {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = ElwenDimens.screenPadding),
+                    horizontalArrangement = Arrangement.spacedBy(ElwenDimens.carouselSpacing)
+                ) {
+                    itemsIndexed(recentSongs, key = { _, song -> song.id }) { index, song ->
+                        RecentlyPlayedCard(
+                            song = song,
+                            gradientColors = recentCardGradients[index % recentCardGradients.size],
+                            onPlayClick = {},
+                            onFavoriteClick = { onFavoriteClick(song) }
+                        )
+                    }
                 }
             }
+            item { Spacer(Modifier.height(ElwenDimens.sectionSpacing)) }
         }
-        item { Spacer(Modifier.height(ElwenDimens.sectionSpacing)) }
         item {
             ElwenSectionHeader(
                 title = "All Songs",
@@ -97,16 +124,36 @@ fun HomeScreen(modifier: Modifier = Modifier) {
             )
         }
         item { Spacer(Modifier.height(ElwenDimens.sectionSpacing)) }
-        items(sampleSongs, key = { it.id }) { song ->
+        items(allSongs, key = { it.id }) { song ->
             SongRow(
                 song = song,
                 coverColors = songCoverGradients[(song.id % songCoverGradients.size).toInt()],
-                isPlaying = song.id == sampleCurrentSongId,
+                isPlaying = song.id == currentSongId,
                 onClick = {},
-                onFavoriteClick = {},
+                onFavoriteClick = { onFavoriteClick(song) },
                 onMoreClick = {},
                 modifier = Modifier.padding(horizontal = ElwenDimens.screenPadding / 2)
             )
         }
+    }
+}
+
+private val previewSongs = listOf(
+    Song(1, "Midnight Drive", "Lunar Echo", "3:42", true),
+    Song(2, "Ocean Eyes", "Nova Sky", "4:05", false),
+    Song(3, "Golden Hour", "Kaya Rowe", "3:18", false),
+    Song(4, "Afterglow", "The Velvet", "2:57", true)
+)
+
+@Preview(showBackground = true, backgroundColor = 0xFF051F20)
+@Composable
+private fun HomeScreenPreview() {
+    ElwenTheme {
+        HomeContent(
+            recentSongs = previewSongs.take(3),
+            allSongs = previewSongs,
+            currentSongId = 2,
+            onFavoriteClick = {}
+        )
     }
 }
