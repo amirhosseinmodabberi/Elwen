@@ -26,4 +26,5 @@ object ElwenDimens {
     val nowPlayingCoverSize = 300.dp
     val nowPlayingCoverCorner = 44.dp
     val playPauseButtonSize = 76.dp
+    val pillCorner = 26.dp
 }

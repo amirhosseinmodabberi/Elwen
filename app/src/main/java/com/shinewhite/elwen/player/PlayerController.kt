@@ -152,6 +152,20 @@ class PlayerController @Inject constructor(
             .build()
     }
 
+    fun playInOrder(songs: List<SongEntity>) {
+        val player = controller ?: return
+        if (songs.isEmpty()) return
+        player.shuffleModeEnabled = false
+        play(songs, 0)
+    }
+
+    fun playShuffled(songs: List<SongEntity>) {
+        val player = controller ?: return
+        if (songs.isEmpty()) return
+        player.shuffleModeEnabled = true
+        play(songs, songs.indices.random())
+    }
+
     private companion object {
         const val PROGRESS_INTERVAL_MS = 500L
     }

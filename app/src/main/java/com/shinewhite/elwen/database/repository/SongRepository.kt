@@ -45,6 +45,8 @@ class SongRepository @Inject constructor(
 
     fun observeSong(songId: Long): Flow<SongEntity?> = songDao.observeSong(songId)
 
+    fun observeFavoriteSongs(): Flow<List<SongEntity>> = songDao.observeFavoriteSongs()
+
     private companion object {
         const val RECENT_SONGS_LIMIT = 10
         const val DELETE_CHUNK_SIZE = 500

@@ -40,4 +40,7 @@ interface SongDao {
 
     @Query("SELECT * FROM songs WHERE id = :songId")
     fun observeSong(songId: Long): Flow<SongEntity?>
+
+    @Query("SELECT * FROM songs WHERE isFavorite = 1 ORDER BY title COLLATE NOCASE ASC")
+    fun observeFavoriteSongs(): Flow<List<SongEntity>>
 }
