@@ -10,4 +10,11 @@ object ElwenDimens {
     val bottomBarOuterPadding = 20.dp
     // Extra bottom padding for scrollable content so it is not hidden behind the bar
     val bottomBarSpace = 112.dp
+    val sectionSpacing = 16.dp
+    val carouselSpacing = 16.dp
+    val recentCardWidth = 260.dp
+    val recentCardHeight = 280.dp
+    val recentCardCorner = 32.dp
+    val cardActionSize = 48.dp
+    val playButtonSize = 60.dp
 }

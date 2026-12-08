@@ -18,6 +18,6 @@ sealed class ElwenDestination(
     data object Settings : ElwenDestination("settings", "Settings", Icons.Rounded.Settings)
 
     companion object {
-        val bottomBarItems = listOf(Home, Favorites, Playlists, Settings)
+        val bottomBarItems by lazy { listOf(Home, Favorites, Playlists, Settings) }
     }
 }
