@@ -14,11 +14,13 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.collections.contains
 
 data class AddToPlaylistItem(
     val id: Long,
     val name: String,
     val songCount: Int,
+    val coverPath: String? = null,
     val containsSong: Boolean
 )
 
@@ -45,7 +47,7 @@ class AddToPlaylistViewmodel @Inject constructor(
     ) { playlists, memberIds, errorMessage ->
         AddToPlaylistUiState(
             playlists = playlists.map {
-                AddToPlaylistItem(it.id, it.name, it.songCount, it.id in memberIds)
+                AddToPlaylistItem(it.id, it.name, it.songCount, containsSong = it.id in memberIds, coverPath = it.coverPath)
             },
             error = errorMessage
         )

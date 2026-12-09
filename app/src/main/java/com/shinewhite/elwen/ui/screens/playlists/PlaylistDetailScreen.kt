@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
@@ -30,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shinewhite.elwen.ui.components.AddToPlaylistSheet
+import com.shinewhite.elwen.ui.components.ChangeCoverSheet
+import com.shinewhite.elwen.ui.components.ElwenCover
 import com.shinewhite.elwen.ui.components.ElwenPillButton
 import com.shinewhite.elwen.ui.components.GlassIconButton
 import com.shinewhite.elwen.ui.components.coverGradientFor
@@ -55,6 +61,7 @@ fun PlaylistDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var sheetSong by remember { mutableStateOf<Song?>(null) }
+    var showCoverSheet by remember { mutableStateOf(false) }
 
     when (val state = uiState) {
         PlaylistDetailUiState.Loading -> Box(
@@ -81,11 +88,27 @@ fun PlaylistDetailScreen(
             onMoreClick = { sheetSong = it },
             onPlayAllClick = viewModel::onPlayAllClick,
             onShuffleClick = viewModel::onShuffleClick,
+            playlistId = state.playlistId,
+            coverPath = state.coverPath,
+            errorMessage = state.errorMessage,
+            onChangeCoverClick = { showCoverSheet = true },
             modifier = modifier
         )
     }
 
     sheetSong?.let { AddToPlaylistSheet(song = it, onDismiss = { sheetSong = null }) }
+
+    val successState = uiState as? PlaylistDetailUiState.Success
+    if (showCoverSheet && successState != null) {
+        ChangeCoverSheet(
+            subtitle = successState.name,
+            coverPath = successState.coverPath,
+            gradientColors = coverGradientFor(successState.playlistId + 1),
+            onImagePicked = viewModel::onCoverPicked,
+            onRemoveCover = viewModel::onCoverRemoved,
+            onDismiss = { showCoverSheet = false }
+        )
+    }
 }
 
 @Composable
@@ -99,6 +122,10 @@ private fun PlaylistDetailContent(
     onMoreClick: (Song) -> Unit,
     onPlayAllClick: () -> Unit,
     onShuffleClick: () -> Unit,
+    playlistId: Long,
+    coverPath: String?,
+    errorMessage: String?,
+    onChangeCoverClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -143,6 +170,42 @@ private fun PlaylistDetailContent(
                     contentDescription = "Delete playlist",
                     onClick = { showDeleteDialog = true }
                 )
+            }
+        }
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box {
+                    ElwenCover(
+                        coverPath = coverPath,
+                        gradientColors = coverGradientFor(playlistId + 1),
+                        iconSize = 72.dp,
+                        modifier = Modifier
+                            .size(180.dp)
+                            .clip(RoundedCornerShape(ElwenDimens.playlistCardCorner))
+                    )
+                    GlassIconButton(
+                        icon = Icons.Rounded.Image,
+                        contentDescription = "Change cover",
+                        onClick = onChangeCoverClick,
+                        size = 40.dp,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(8.dp)
+                    )
+                }
+                errorMessage?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.error
+                    )
+                }
             }
         }
         if (songs.isEmpty()) {
@@ -229,7 +292,11 @@ private fun PlaylistDetailContentPreview() {
             onSongClick = {},
             onMoreClick = {},
             onPlayAllClick = {},
-            onShuffleClick = {}
+            onShuffleClick = {},
+            playlistId = 1,
+            coverPath = null,
+            errorMessage = null,
+            onChangeCoverClick = {},
         )
     }
 }

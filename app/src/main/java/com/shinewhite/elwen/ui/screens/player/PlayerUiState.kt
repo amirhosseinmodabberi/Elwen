@@ -11,7 +11,9 @@ data class PlayerUiState(
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val shuffleEnabled: Boolean = false,
-    val repeatMode: RepeatMode = RepeatMode.Off
+    val repeatMode: RepeatMode = RepeatMode.Off,
+    val coverPath: String? = null,
+    val errorMessage: String? = null
 ) {
     val progress: Float
         get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f

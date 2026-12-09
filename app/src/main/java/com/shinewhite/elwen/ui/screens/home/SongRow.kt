@@ -1,9 +1,7 @@
 package com.shinewhite.elwen.ui.screens.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +12,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -23,14 +20,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.shinewhite.elwen.ui.components.coverIconTint
+import com.shinewhite.elwen.ui.components.ElwenCover
 import com.shinewhite.elwen.ui.components.glass
 import com.shinewhite.elwen.ui.theme.ElwenDimens
 import com.shinewhite.elwen.ui.theme.ElwenTheme
@@ -61,7 +57,7 @@ fun SongRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SongCover(gradientColors = coverColors)
+        SongCover(gradientColors = coverColors, coverPath = song.coverPath)
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(3.dp)
@@ -105,23 +101,18 @@ fun SongRow(
 fun SongCover(
     gradientColors: List<Color>,
     modifier: Modifier = Modifier,
+    coverPath: String? = null,
     size: Dp = ElwenDimens.songCoverSize,
     iconSize: Dp = 22.dp
 ) {
-    Box(
+    ElwenCover(
+        coverPath = coverPath,
+        gradientColors = gradientColors,
+        iconSize = iconSize,
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(ElwenDimens.songCoverCorner))
-            .background(Brush.horizontalGradient(gradientColors)),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.MusicNote,
-            contentDescription = null,
-            tint = coverIconTint(gradientColors),
-            modifier = Modifier.size(iconSize)
-        )
-    }
+    )
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF051F20)

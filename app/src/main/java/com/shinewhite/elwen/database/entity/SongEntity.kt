@@ -11,5 +11,6 @@ data class SongEntity(
     val durationMs: Long,
     val contentUri: String,
     val isFavorite: Boolean = false,
-    val lastPlayedAt: Long? = null
+    val lastPlayedAt: Long? = null,
+    val coverPath: String? = null
 )

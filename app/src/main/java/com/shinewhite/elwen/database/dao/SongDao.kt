@@ -43,4 +43,10 @@ interface SongDao {
 
     @Query("SELECT * FROM songs WHERE isFavorite = 1 ORDER BY title COLLATE NOCASE ASC")
     fun observeFavoriteSongs(): Flow<List<SongEntity>>
+
+    @Query("SELECT coverPath FROM songs WHERE id = :songId")
+    suspend fun getCoverPath(songId: Long): String?
+
+    @Query("UPDATE songs SET coverPath = :coverPath WHERE id = :songId")
+    suspend fun setCoverPath(songId: Long, coverPath: String?)
 }

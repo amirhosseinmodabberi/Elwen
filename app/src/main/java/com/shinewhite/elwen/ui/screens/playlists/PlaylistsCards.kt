@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.shinewhite.elwen.ui.components.ElwenCover
 import com.shinewhite.elwen.ui.components.coverGradientFor
 import com.shinewhite.elwen.ui.components.coverIconTint
 import com.shinewhite.elwen.ui.components.glass
@@ -42,6 +43,7 @@ fun PlaylistCard(
     playlistId: Long,
     name: String,
     songCount: Int,
+    coverPath: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -53,21 +55,15 @@ fun PlaylistCard(
         modifier = modifier.clickable(onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Box(
+        ElwenCover(
+            coverPath = coverPath,
+            gradientColors = coverColors,
+            iconSize = 56.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1.1f)
                 .clip(shape)
-                .background(Brush.horizontalGradient(coverColors)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.MusicNote,
-                contentDescription = null,
-                tint = coverIconTint(coverColors),
-                modifier = Modifier.size(56.dp)
-            )
-        }
+        )
         Text(
             text = name,
             style = MaterialTheme.typography.titleLarge,
@@ -141,7 +137,8 @@ private fun PlaylistCardsPreview() {
                 "Chill Vibes",
                 24,
                 onClick = {},
-                modifier = Modifier.size(165.dp, 200.dp)
+                modifier = Modifier.size(165.dp, 200.dp),
+                coverPath = null
             )
         }
     }

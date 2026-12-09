@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.Flow
 interface PlaylistDao {
 
     @Query(
-        "SELECT p.id AS id, p.name AS name, COUNT(ps.songId) AS songCount " +
+        "SELECT p.id AS id, p.name AS name, p.coverPath AS coverPath, COUNT(ps.songId) AS songCount " +
                 "FROM playlists p LEFT JOIN playlist_songs ps ON ps.playlistId = p.id " +
                 "GROUP BY p.id ORDER BY p.createdAt DESC"
     )
@@ -43,4 +43,10 @@ interface PlaylistDao {
 
     @Query("DELETE FROM playlists WHERE id = :playlistId")
     suspend fun deletePlaylist(playlistId: Long)
+
+    @Query("SELECT coverPath FROM playlists WHERE id = :playlistId")
+    suspend fun getCoverPath(playlistId: Long): String?
+
+    @Query("UPDATE playlists SET coverPath = :coverPath WHERE id = :playlistId")
+    suspend fun setCoverPath(playlistId: Long, coverPath: String?)
 }

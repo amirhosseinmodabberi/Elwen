@@ -169,7 +169,11 @@ private fun PlaylistCheckRow(item: AddToPlaylistItem, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SongCover(gradientColors = coverGradientFor(item.id + 1), size = 52.dp)
+        SongCover(
+            gradientColors = coverGradientFor(item.id + 1),
+            coverPath = item.coverPath,
+            size = 52.dp
+        )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = item.name,
@@ -203,22 +207,22 @@ private fun PlaylistCheckRow(item: AddToPlaylistItem, onClick: () -> Unit) {
 
 fun songCountText(count: Int): String = if (count == 1) "1 song" else "$count songs"
 
-@Preview(showBackground = true, backgroundColor = 0xFF0B2B26)
-@Composable
-private fun AddToPlaylistContentPreview() {
-    ElwenTheme {
-        AddToPlaylistContent(
-            songTitle = "Midnight Drive",
-            state = AddToPlaylistUiState(
-                playlists = listOf(
-                    AddToPlaylistItem(1, "Chill Vibes", 24, true),
-                    AddToPlaylistItem(2, "Road Trip", 18, true),
-                    AddToPlaylistItem(3, "Workout", 32, false)
-                )
-            ),
-            onNewPlaylistClick = {},
-            onPlaylistClick = {},
-            onDoneClick = {}
-        )
-    }
-}
+//@Preview(showBackground = true, backgroundColor = 0xFF0B2B26)
+//@Composable
+//private fun AddToPlaylistContentPreview() {
+//    ElwenTheme {
+//        AddToPlaylistContent(
+//            songTitle = "Midnight Drive",
+//            state = AddToPlaylistUiState(
+//                playlists = listOf(
+//                    AddToPlaylistItem(1, "Chill Vibes", 24, true),
+//                    AddToPlaylistItem(2, "Road Trip", 18, true),
+//                    AddToPlaylistItem(3, "Workout", 32, false)
+//                )
+//            ),
+//            onNewPlaylistClick = {},
+//            onPlaylistClick = {},
+//            onDoneClick = {}
+//        )
+//    }
+//}

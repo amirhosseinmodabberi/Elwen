@@ -105,6 +105,7 @@ private fun PlaylistsContent(
                 playlistId = playlist.id,
                 name = playlist.name,
                 songCount = playlist.songCount,
+                coverPath = playlist.coverPath,
                 onClick = { onPlaylistClick(playlist.id) }
             )
         }
@@ -117,9 +118,9 @@ private fun PlaylistsContentPreview() {
     ElwenTheme {
         PlaylistsContent(
             playlists = listOf(
-                PlaylistSummary(1, "Chill Vibes", 24),
-                PlaylistSummary(2, "Road Trip", 18),
-                PlaylistSummary(3, "Workout", 32)
+                PlaylistSummary(1, "Chill Vibes", null, 24),
+                PlaylistSummary(2, "Road Trip", null, 18),
+                PlaylistSummary(3, "Workout", null, 32)
             ),
             onPlaylistClick = {},
             onCreateClick = {}

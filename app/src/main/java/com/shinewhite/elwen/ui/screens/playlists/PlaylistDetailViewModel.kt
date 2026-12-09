@@ -1,5 +1,6 @@
 package com.shinewhite.elwen.ui.screens.playlists
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -33,6 +34,8 @@ class PlaylistDetailViewmodel @Inject constructor(
 
     private var songEntities: List<SongEntity> = emptyList()
 
+    private val error = MutableStateFlow<String?>(null)
+
     init {
         loadData()
     }
@@ -42,16 +45,20 @@ class PlaylistDetailViewmodel @Inject constructor(
             combine(
                 playlistRepository.observePlaylist(playlistId),
                 playlistRepository.observePlaylistSongs(playlistId),
-                playerController.state
-            ) { playlist, songs, player ->
+                playerController.state,
+                error
+            ) { playlist, songs, player, errorMessage ->
                 songEntities = songs
                 if (playlist == null) {
                     PlaylistDetailUiState.Loading
                 } else {
                     PlaylistDetailUiState.Success(
+                        playlistId = playlist.id,
                         name = playlist.name,
                         songs = songs.map { it.toSong() },
-                        currentSongId = player.currentSongId
+                        currentSongId = player.currentSongId,
+                        coverPath = playlist.coverPath,
+                        errorMessage = errorMessage
                     )
                 }
             }
@@ -76,7 +83,21 @@ class PlaylistDetailViewmodel @Inject constructor(
 
     fun onShuffleClick() = playerController.playShuffled(songEntities)
 
-    fun onFavoriteClick(song: Song, songRepository: Nothing? = null) = Unit
+    fun onCoverPicked(uri: Uri) {
+        error.value = null
+        viewModelScope.launch {
+            playlistRepository.setCover(playlistId, uri)
+                .onFailure { error.value = it.message ?: "Could not set the cover" }
+        }
+    }
+
+    fun onCoverRemoved() {
+        error.value = null
+        viewModelScope.launch {
+            playlistRepository.removeCover(playlistId)
+                .onFailure { error.value = it.message ?: "Could not remove the cover" }
+        }
+    }
 
     fun onDeleteConfirmed(onDeleted: () -> Unit) {
         viewModelScope.launch {

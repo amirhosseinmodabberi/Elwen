@@ -1,5 +1,6 @@
 package com.shinewhite.elwen.database.repository
 
+import android.net.Uri
 import androidx.room.withTransaction
 import com.shinewhite.elwen.database.ElwenDatabase
 import com.shinewhite.elwen.database.dao.PlaylistDao
@@ -7,6 +8,7 @@ import com.shinewhite.elwen.database.entity.PlaylistEntity
 import com.shinewhite.elwen.database.entity.PlaylistSongCrossRef
 import com.shinewhite.elwen.database.entity.SongEntity
 import com.shinewhite.elwen.database.model.PlaylistSummary
+import com.shinewhite.elwen.media.CoverStorage
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -14,7 +16,8 @@ import javax.inject.Singleton
 @Singleton
 class PlaylistRepository @Inject constructor(
     private val database: ElwenDatabase,
-    private val playlistDao: PlaylistDao
+    private val playlistDao: PlaylistDao,
+    private val coverStorage: CoverStorage
 ) {
 
     fun observePlaylists(): Flow<List<PlaylistSummary>> = playlistDao.observePlaylists()
@@ -49,6 +52,22 @@ class PlaylistRepository @Inject constructor(
     suspend fun removeSong(playlistId: Long, songId: Long): Result<Unit> =
         runCatching { playlistDao.removeSong(playlistId, songId) }
 
-    suspend fun deletePlaylist(playlistId: Long): Result<Unit> =
-        runCatching { playlistDao.deletePlaylist(playlistId) }
+    suspend fun deletePlaylist(playlistId: Long): Result<Unit> = runCatching {
+        val coverPath = playlistDao.getCoverPath(playlistId)
+        playlistDao.deletePlaylist(playlistId)
+        coverStorage.delete(coverPath)
+    }
+
+    suspend fun setCover(playlistId: Long, source: Uri): Result<Unit> = runCatching {
+        val oldPath = playlistDao.getCoverPath(playlistId)
+        val newPath = coverStorage.saveCover(source, "playlist_$playlistId")
+        playlistDao.setCoverPath(playlistId, newPath)
+        coverStorage.delete(oldPath)
+    }
+
+    suspend fun removeCover(playlistId: Long): Result<Unit> = runCatching {
+        val oldPath = playlistDao.getCoverPath(playlistId)
+        playlistDao.setCoverPath(playlistId, null)
+        coverStorage.delete(oldPath)
+    }
 }

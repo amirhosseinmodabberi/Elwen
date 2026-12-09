@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.shinewhite.elwen.database.ElwenDatabase
 import com.shinewhite.elwen.database.MIGRATION_1_2
+import com.shinewhite.elwen.database.MIGRATION_2_3
 import com.shinewhite.elwen.database.dao.PlaylistDao
 import com.shinewhite.elwen.database.dao.SongDao
 import dagger.Module
@@ -21,7 +22,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): ElwenDatabase =
         Room.databaseBuilder(context, ElwenDatabase::class.java, "elwen.db")
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
 
     @Provides

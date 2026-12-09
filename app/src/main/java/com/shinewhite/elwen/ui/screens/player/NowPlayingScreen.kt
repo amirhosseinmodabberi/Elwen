@@ -1,8 +1,8 @@
 package com.shinewhite.elwen.ui.screens.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,10 +17,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
@@ -34,11 +35,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -46,12 +49,18 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shinewhite.elwen.player.RepeatMode
+import com.shinewhite.elwen.ui.components.AddToPlaylistSheet
+import com.shinewhite.elwen.ui.components.ChangeCoverSheet
+import com.shinewhite.elwen.ui.components.ElwenCover
 import com.shinewhite.elwen.ui.components.GlassIconButton
 import com.shinewhite.elwen.ui.components.coverGradientFor
-import com.shinewhite.elwen.ui.components.coverIconTint
+import com.shinewhite.elwen.ui.components.glass
+import com.shinewhite.elwen.ui.screens.home.Song
 import com.shinewhite.elwen.ui.screens.home.formatDuration
 import com.shinewhite.elwen.ui.theme.ElwenDimens
 import com.shinewhite.elwen.ui.theme.ElwenTheme
+
+private enum class NowPlayingSheet { Playlist, Cover }
 
 @Composable
 fun NowPlayingScreen(
@@ -60,6 +69,8 @@ fun NowPlayingScreen(
     viewModel: PlayerViewmodel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var activeSheet by remember { mutableStateOf<NowPlayingSheet?>(null) }
+
     NowPlayingContent(
         state = state,
         onBackClick = onBackClick,
@@ -70,8 +81,29 @@ fun NowPlayingScreen(
         onShuffleClick = viewModel::onShuffleClick,
         onRepeatClick = viewModel::onRepeatClick,
         onSeek = viewModel::onSeek,
+        onAddToPlaylistClick = { activeSheet = NowPlayingSheet.Playlist },
+        onChangeCoverClick = { activeSheet = NowPlayingSheet.Cover },
         modifier = modifier
     )
+
+    val songId = state.songId ?: return
+    when (activeSheet) {
+        NowPlayingSheet.Playlist -> AddToPlaylistSheet(
+            song = Song(songId, state.title, state.artist, "", state.isFavorite),
+            onDismiss = { activeSheet = null }
+        )
+
+        NowPlayingSheet.Cover -> ChangeCoverSheet(
+            subtitle = "${state.title} · ${state.artist}",
+            coverPath = state.coverPath,
+            gradientColors = coverGradientFor(songId),
+            onImagePicked = viewModel::onCoverPicked,
+            onRemoveCover = viewModel::onCoverRemoved,
+            onDismiss = { activeSheet = null }
+        )
+
+        null -> Unit
+    }
 }
 
 @Composable
@@ -85,6 +117,8 @@ private fun NowPlayingContent(
     onShuffleClick: () -> Unit,
     onRepeatClick: () -> Unit,
     onSeek: (Float) -> Unit,
+    onAddToPlaylistClick: () -> Unit,
+    onChangeCoverClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -129,7 +163,10 @@ private fun NowPlayingContent(
             Spacer(Modifier.size(ElwenDimens.cardActionSize))
         }
 
-        Box(
+        ElwenCover(
+            coverPath = state.coverPath,
+            gradientColors = coverColors,
+            iconSize = 120.dp,
             modifier = Modifier
                 .size(ElwenDimens.nowPlayingCoverSize)
                 .shadow(
@@ -139,16 +176,7 @@ private fun NowPlayingContent(
                     spotColor = colors.primary
                 )
                 .clip(coverShape)
-                .background(Brush.horizontalGradient(coverColors)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.MusicNote,
-                contentDescription = null,
-                tint = coverIconTint(coverColors),
-                modifier = Modifier.size(120.dp)
-            )
-        }
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -210,7 +238,9 @@ private fun NowPlayingContent(
                 Icon(
                     imageVector = Icons.Rounded.Shuffle,
                     contentDescription = "Shuffle",
-                    tint = if (state.shuffleEnabled) colors.onBackground else colors.primary.copy(alpha = 0.6f)
+                    tint = if (state.shuffleEnabled) colors.onBackground else colors.primary.copy(
+                        alpha = 0.6f
+                    )
                 )
             }
             IconButton(onClick = onPreviousClick, modifier = Modifier.size(56.dp)) {
@@ -250,6 +280,53 @@ private fun NowPlayingContent(
                 )
             }
         }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glass(RoundedCornerShape(28.dp), fillAlpha = 0.10f)
+                .padding(horizontal = 32.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            NowPlayingAction(
+                icon = Icons.Rounded.Add,
+                label = "Playlist",
+                onClick = onAddToPlaylistClick
+            )
+            NowPlayingAction(
+                icon = Icons.Rounded.Image,
+                label = "Cover",
+                onClick = onChangeCoverClick
+            )
+        }
+        state.errorMessage?.let {
+            Text(text = it, style = MaterialTheme.typography.bodySmall, color = colors.error)
+        }
+    }
+}
+
+@Composable
+private fun NowPlayingAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier.clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = colors.onBackground,
+            modifier = Modifier.size(22.dp)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.primary
+        )
     }
 }
 
@@ -276,7 +353,9 @@ private fun NowPlayingContentPreview() {
             onPreviousClick = {},
             onShuffleClick = {},
             onRepeatClick = {},
-            onSeek = {}
+            onSeek = {},
+            onAddToPlaylistClick = {},
+            onChangeCoverClick = {}
         )
     }
 }

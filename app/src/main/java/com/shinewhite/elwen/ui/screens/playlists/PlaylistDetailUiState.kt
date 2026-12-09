@@ -5,9 +5,12 @@ import com.shinewhite.elwen.ui.screens.home.Song
 sealed interface PlaylistDetailUiState {
     data object Loading : PlaylistDetailUiState
     data class Success(
+        val playlistId: Long,
         val name: String,
         val songs: List<Song>,
-        val currentSongId: Long?
+        val currentSongId: Long?,
+        val coverPath: String?,
+        val errorMessage: String?
     ) : PlaylistDetailUiState
 
     data class Error(val message: String) : PlaylistDetailUiState

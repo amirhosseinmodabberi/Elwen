@@ -53,6 +53,7 @@ fun MiniPlayer(
     ) {
         SongCover(
             gradientColors = coverGradientFor(state.songId ?: 0L),
+            coverPath = state.coverPath,
             size = 48.dp
         )
         Column(

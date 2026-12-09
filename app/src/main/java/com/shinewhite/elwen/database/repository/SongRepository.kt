@@ -1,9 +1,11 @@
 package com.shinewhite.elwen.database.repository
 
+import android.net.Uri
 import androidx.room.withTransaction
 import com.shinewhite.elwen.database.ElwenDatabase
 import com.shinewhite.elwen.database.dao.SongDao
 import com.shinewhite.elwen.database.entity.SongEntity
+import com.shinewhite.elwen.media.CoverStorage
 import com.shinewhite.elwen.media.MediaStoreScanner
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
@@ -13,7 +15,8 @@ import javax.inject.Singleton
 class SongRepository @Inject constructor(
     private val database: ElwenDatabase,
     private val songDao: SongDao,
-    private val scanner: MediaStoreScanner
+    private val scanner: MediaStoreScanner,
+    private val coverStorage: CoverStorage
 ) {
 
     fun observeAllSongs(): Flow<List<SongEntity>> = songDao.observeAllSongs()
@@ -23,6 +26,19 @@ class SongRepository @Inject constructor(
 
     suspend fun setFavorite(songId: Long, isFavorite: Boolean): Result<Unit> =
         runCatching { songDao.setFavorite(songId, isFavorite) }
+
+    suspend fun setCover(songId: Long, source: Uri): Result<Unit> = runCatching {
+        val oldPath = songDao.getCoverPath(songId)
+        val newPath = coverStorage.saveCover(source, "song_$songId")
+        songDao.setCoverPath(songId, newPath)
+        coverStorage.delete(oldPath)
+    }
+
+    suspend fun removeCover(songId: Long): Result<Unit> = runCatching {
+        val oldPath = songDao.getCoverPath(songId)
+        songDao.setCoverPath(songId, null)
+        coverStorage.delete(oldPath)
+    }
 
     suspend fun markPlayed(songId: Long): Result<Unit> =
         runCatching { songDao.setLastPlayed(songId, System.currentTimeMillis()) }

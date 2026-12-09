@@ -1,5 +1,6 @@
 package com.shinewhite.elwen.ui.screens.player
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.shinewhite.elwen.database.repository.SongRepository
@@ -26,6 +27,8 @@ class PlayerViewmodel @Inject constructor(
     private val _uiState = MutableStateFlow(PlayerUiState())
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
 
+    private val error = MutableStateFlow<String?>(null)
+
     init {
         observePlayer()
     }
@@ -33,29 +36,27 @@ class PlayerViewmodel @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observePlayer() {
         // Keyed on the song id only, so position updates do not re-query the database
-        val isFavorite = playerController.state
+        val currentSong = playerController.state
             .map { it.currentSongId }
             .distinctUntilChanged()
             .flatMapLatest { songId ->
-                if (songId == null) {
-                    flowOf(false)
-                } else {
-                    songRepository.observeSong(songId).map { it?.isFavorite == true }
-                }
+                if (songId == null) flowOf(null) else songRepository.observeSong(songId)
             }
 
         viewModelScope.launch {
-            combine(playerController.state, isFavorite) { player, favorite ->
+            combine(playerController.state, currentSong, error) { player, song, errorMessage ->
                 PlayerUiState(
                     songId = player.currentSongId,
                     title = player.title,
                     artist = player.artist,
-                    isFavorite = favorite,
+                    isFavorite = song?.isFavorite == true,
                     isPlaying = player.isPlaying,
                     positionMs = player.positionMs,
                     durationMs = player.durationMs,
                     shuffleEnabled = player.shuffleEnabled,
-                    repeatMode = player.repeatMode
+                    repeatMode = player.repeatMode,
+                    coverPath = song?.coverPath,
+                    errorMessage = errorMessage
                 )
             }.collect { _uiState.value = it }
         }
@@ -80,6 +81,24 @@ class PlayerViewmodel @Inject constructor(
         val songId = state.songId ?: return
         viewModelScope.launch {
             songRepository.setFavorite(songId, !state.isFavorite)
+        }
+    }
+
+    fun onCoverPicked(uri: Uri) {
+        val songId = _uiState.value.songId ?: return
+        error.value = null
+        viewModelScope.launch {
+            songRepository.setCover(songId, uri)
+                .onFailure { error.value = it.message ?: "Could not set the cover" }
+        }
+    }
+
+    fun onCoverRemoved() {
+        val songId = _uiState.value.songId ?: return
+        error.value = null
+        viewModelScope.launch {
+            songRepository.removeCover(songId)
+                .onFailure { error.value = it.message ?: "Could not remove the cover" }
         }
     }
 }
