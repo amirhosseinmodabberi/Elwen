@@ -24,6 +24,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shinewhite.elwen.ui.components.AddToPlaylistSheet
 import com.shinewhite.elwen.ui.components.ElwenPillButton
 import com.shinewhite.elwen.ui.components.ElwenScreenHeader
 import com.shinewhite.elwen.ui.components.coverGradientFor
@@ -46,6 +50,7 @@ fun FavoritesScreen(
     viewModel: FavoritesScreenViewmodel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var sheetSong by remember { mutableStateOf<Song?>(null) }
 
     when (val state = uiState) {
         FavoritesUiState.Loading -> Box(
@@ -66,19 +71,28 @@ fun FavoritesScreen(
             songs = state.songs,
             currentSongId = state.currentSongId,
             onSongClick = viewModel::onSongClick,
+            onMoreClick = { song ->
+                sheetSong = song
+            },
             onFavoriteClick = viewModel::onFavoriteClick,
             onPlayAllClick = viewModel::onPlayAllClick,
             onShuffleClick = viewModel::onShuffleClick,
             modifier = modifier
         )
     }
-}
+    sheetSong?.let { song ->
+        AddToPlaylistSheet(
+            song = song,
+            onDismiss = { sheetSong = null }
+        )
+    }}
 
 @Composable
 private fun FavoritesContent(
     songs: List<Song>,
     currentSongId: Long?,
     onSongClick: (Song) -> Unit,
+    onMoreClick: (Song) -> Unit,
     onFavoriteClick: (Song) -> Unit,
     onPlayAllClick: () -> Unit,
     onShuffleClick: () -> Unit,
@@ -131,7 +145,7 @@ private fun FavoritesContent(
                     isPlaying = song.id == currentSongId,
                     onClick = { onSongClick(song) },
                     onFavoriteClick = { onFavoriteClick(song) },
-                    onMoreClick = {},
+                    onMoreClick = { onMoreClick(song) },
                     modifier = Modifier.padding(horizontal = ElwenDimens.screenPadding / 2)
                 )
             }
@@ -184,6 +198,7 @@ private fun FavoritesContentPreview() {
             songs = previewSongs,
             currentSongId = 1,
             onSongClick = {},
+            onMoreClick = {},
             onFavoriteClick = {},
             onPlayAllClick = {},
             onShuffleClick = {}
@@ -199,6 +214,7 @@ private fun FavoritesEmptyPreview() {
             songs = emptyList(),
             currentSongId = null,
             onSongClick = {},
+            onMoreClick = {},
             onFavoriteClick = {},
             onPlayAllClick = {},
             onShuffleClick = {}

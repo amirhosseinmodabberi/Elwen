@@ -15,9 +15,19 @@ sealed class ElwenDestination(
 ) {
     data object Home : ElwenDestination("home", "Home", Icons.Rounded.Home)
     data object Favorites : ElwenDestination("favorites", "Favorites", Icons.Rounded.Favorite)
-    data object Playlists : ElwenDestination("playlists", "Playlists", Icons.AutoMirrored.Rounded.QueueMusic)
+    data object Playlists :
+        ElwenDestination("playlists", "Playlists", Icons.AutoMirrored.Rounded.QueueMusic)
+
     data object Settings : ElwenDestination("settings", "Settings", Icons.Rounded.Settings)
     data object NowPlaying : ElwenDestination("now_playing", "Now Playing", Icons.Rounded.MusicNote)
+    data object PlaylistDetail : ElwenDestination(
+        "playlist/{playlistId}",
+        "Playlist",
+        Icons.AutoMirrored.Rounded.QueueMusic
+    ) {
+        const val ARG_PLAYLIST_ID = "playlistId"
+        fun createRoute(playlistId: Long) = "playlist/$playlistId"
+    }
 
     companion object {
         val bottomBarItems by lazy { listOf(Home, Favorites, Playlists, Settings) }

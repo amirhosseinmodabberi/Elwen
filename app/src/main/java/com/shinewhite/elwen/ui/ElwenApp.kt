@@ -36,6 +36,11 @@ fun ElwenApp(playerViewModel: PlayerViewmodel = hiltViewModel()) {
     val hazeState = rememberHazeState()
     val playerState by playerViewModel.uiState.collectAsStateWithLifecycle()
     val showBars = currentRoute != ElwenDestination.NowPlaying.route
+    val selectedRoute = if (currentRoute == ElwenDestination.PlaylistDetail.route) {
+        ElwenDestination.Playlists.route
+    } else {
+        currentRoute
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Box(
@@ -68,15 +73,18 @@ fun ElwenApp(playerViewModel: PlayerViewmodel = hiltViewModel()) {
                     )
                 }
                 GlassBottomBar(
-                    currentRoute = currentRoute,
+                    currentRoute = selectedRoute,
                     hazeState = hazeState,
                     onItemClick = { destination ->
-                        navController.navigate(destination.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
+                        if (destination.route == selectedRoute && currentRoute != destination.route) {
+                            // Tapping the active tab inside a detail screen returns to the tab root
+                            navController.popBackStack(destination.route, inclusive = false)
+                        } else {
+                            navController.navigate(destination.route) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
                             }
-                            launchSingleTop = true
-                            restoreState = true
                         }
                     }
                 )

@@ -8,6 +8,7 @@ object ElwenDimens {
     val bottomBarHeight = 72.dp
     val bottomBarCorner = 36.dp
     val bottomBarOuterPadding = 20.dp
+
     // Extra bottom padding for scrollable content so it is not hidden behind the bar
     val bottomBarSpace = 112.dp
     val sectionSpacing = 16.dp
@@ -21,10 +22,12 @@ object ElwenDimens {
     val songCoverCorner = 14.dp
     val songRowCorner = 22.dp
     val miniPlayerSpacing = 12.dp
+
     // Space below lists for the mini player (64.dp bar + spacing)
     val miniPlayerSpace = 76.dp
     val nowPlayingCoverSize = 300.dp
     val nowPlayingCoverCorner = 44.dp
     val playPauseButtonSize = 76.dp
     val pillCorner = 26.dp
+    val playlistCardCorner = 26.dp
 }

@@ -41,6 +41,7 @@ import com.shinewhite.elwen.ui.theme.ElwenTheme
 import com.shinewhite.elwen.ui.theme.Green700
 import com.shinewhite.elwen.ui.theme.Green800
 import com.shinewhite.elwen.ui.theme.Green900
+import com.shinewhite.elwen.ui.components.AddToPlaylistSheet
 
 private val recentCardGradients = listOf(
     listOf(Green800, Green700),
@@ -56,6 +57,7 @@ fun HomeScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var hasPermission by remember { mutableStateOf(context.hasAudioPermission()) }
+    var sheetSong by remember { mutableStateOf<Song?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted -> hasPermission = granted }
@@ -109,10 +111,12 @@ fun HomeScreen(
                 isPlaying = state.isPlaying,
                 onSongClick = viewModel::onSongClick,
                 onFavoriteClick = viewModel::onFavoriteClick,
+                onMoreClick = { sheetSong = it },
                 modifier = modifier
             )
         }
     }
+    sheetSong?.let { AddToPlaylistSheet(song = it, onDismiss = { sheetSong = null }) }
 }
 
 @Composable
@@ -132,6 +136,7 @@ private fun HomeContent(
     currentSongId: Long?,
     isPlaying: Boolean,
     onSongClick: (Song) -> Unit,
+    onMoreClick: (Song) -> Unit,
     onFavoriteClick: (Song) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -169,7 +174,7 @@ private fun HomeContent(
                             gradientColors = recentCardGradients[index % recentCardGradients.size],
                             isPlaying = isPlaying && song.id == currentSongId,
                             onPlayClick = { onSongClick(song) },
-                            onFavoriteClick = { onFavoriteClick(song) }
+                            onFavoriteClick = { onFavoriteClick(song) },
                         )
                     }
                 }
@@ -191,7 +196,7 @@ private fun HomeContent(
                 coverColors = coverGradientFor(song.id),
                 onClick = { onSongClick(song) },
                 onFavoriteClick = { onFavoriteClick(song) },
-                onMoreClick = {},
+                onMoreClick = { onMoreClick(song) },
                 modifier = Modifier.padding(horizontal = ElwenDimens.screenPadding / 2)
             )
         }
@@ -215,7 +220,8 @@ private fun HomeScreenPreview() {
             currentSongId = 2,
             onFavoriteClick = {},
             isPlaying = true,
-            onSongClick = {}
+            onSongClick = {},
+            onMoreClick = {}
         )
     }
 }
