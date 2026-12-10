@@ -1,5 +1,6 @@
 package com.shinewhite.elwen.database.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -12,5 +13,7 @@ data class SongEntity(
     val contentUri: String,
     val isFavorite: Boolean = false,
     val lastPlayedAt: Long? = null,
-    val coverPath: String? = null
+    val coverPath: String? = null,
+    @ColumnInfo(defaultValue = "0") val dateAddedMs: Long = 0,
+    @ColumnInfo(defaultValue = "0") val playCount: Int = 0
 )

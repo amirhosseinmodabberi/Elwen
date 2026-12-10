@@ -7,8 +7,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -28,11 +30,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shinewhite.elwen.database.model.SongSortOrder
 import com.shinewhite.elwen.ui.components.ElwenScreenHeader
 import com.shinewhite.elwen.ui.components.ElwenSectionHeader
 import com.shinewhite.elwen.ui.components.coverGradientFor
@@ -114,6 +118,8 @@ fun HomeScreen(
                 onFavoriteClick = viewModel::onFavoriteClick,
                 onMoreClick = { sheetSong = it },
                 onSearchClick = onSearchClick,
+                sortOrder = state.sortOrder,
+                onSortOrderSelected = viewModel::onSortOrderSelected,
                 modifier = modifier
             )
         }
@@ -141,6 +147,8 @@ private fun HomeContent(
     onMoreClick: (Song) -> Unit,
     onFavoriteClick: (Song) -> Unit,
     onSearchClick: () -> Unit,
+    sortOrder: SongSortOrder,
+    onSortOrderSelected: (SongSortOrder) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -185,11 +193,21 @@ private fun HomeContent(
             item { Spacer(Modifier.height(ElwenDimens.sectionSpacing)) }
         }
         item {
-            ElwenSectionHeader(
-                title = "All Songs",
-                actionText = "Sort: A–Z",
-                modifier = Modifier.padding(horizontal = ElwenDimens.screenPadding)
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = ElwenDimens.screenPadding),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "All Songs",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                SortOrderMenu(current = sortOrder, onSelected = onSortOrderSelected)
+            }
         }
         item { Spacer(Modifier.height(ElwenDimens.sectionSpacing)) }
         items(allSongs, key = { it.id }) { song ->
@@ -225,6 +243,8 @@ private fun HomeScreenPreview() {
             isPlaying = true,
             onSongClick = {},
             onMoreClick = {},
+            sortOrder = SongSortOrder.Title,
+            onSortOrderSelected = {},
             onSearchClick = {}
         )
     }

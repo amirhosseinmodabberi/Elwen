@@ -22,7 +22,8 @@ class MediaStoreScanner @Inject constructor(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST,
-            MediaStore.Audio.Media.DURATION
+            MediaStore.Audio.Media.DURATION,
+            MediaStore.Audio.Media.DATE_ADDED
         )
         val selection =
             "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} >= ?"
@@ -35,6 +36,7 @@ class MediaStoreScanner @Inject constructor(
                 val titleColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
                 val artistColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
                 val durationColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+                val dateAddedColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
 
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idColumn)
@@ -49,7 +51,8 @@ class MediaStoreScanner @Inject constructor(
                             artist
                         },
                         durationMs = cursor.getLong(durationColumn),
-                        contentUri = ContentUris.withAppendedId(collection, id).toString()
+                        contentUri = ContentUris.withAppendedId(collection, id).toString(),
+                        dateAddedMs = cursor.getLong(dateAddedColumn) * 1000
                     )
                 }
             }

@@ -25,9 +25,16 @@ interface SongDao {
 
     @Query(
         "UPDATE songs SET title = :title, artist = :artist, durationMs = :durationMs, " +
-                "contentUri = :contentUri WHERE id = :id"
+                "contentUri = :contentUri, dateAddedMs = :dateAddedMs WHERE id = :id"
     )
-    suspend fun updateMetadata(id: Long, title: String, artist: String, durationMs: Long, contentUri: String)
+    suspend fun updateMetadata(
+        id: Long,
+        title: String,
+        artist: String,
+        durationMs: Long,
+        contentUri: String,
+        dateAddedMs: Long
+    )
 
     @Query("SELECT id FROM songs")
     suspend fun getAllIds(): List<Long>
@@ -35,8 +42,8 @@ interface SongDao {
     @Query("DELETE FROM songs WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<Long>)
 
-    @Query("UPDATE songs SET lastPlayedAt = :playedAt WHERE id = :songId")
-    suspend fun setLastPlayed(songId: Long, playedAt: Long)
+    @Query("UPDATE songs SET lastPlayedAt = :playedAt, playCount = playCount + 1 WHERE id = :songId")
+    suspend fun recordPlay(songId: Long, playedAt: Long)
 
     @Query("SELECT * FROM songs WHERE id = :songId")
     fun observeSong(songId: Long): Flow<SongEntity?>
@@ -56,4 +63,10 @@ interface SongDao {
                 "ORDER BY title COLLATE NOCASE ASC"
     )
     fun searchSongs(query: String): Flow<List<SongEntity>>
+
+    @Query("SELECT * FROM songs ORDER BY dateAddedMs DESC, title COLLATE NOCASE ASC")
+    fun observeSongsByDateAdded(): Flow<List<SongEntity>>
+
+    @Query("SELECT * FROM songs ORDER BY playCount DESC, title COLLATE NOCASE ASC")
+    fun observeSongsByPlayCount(): Flow<List<SongEntity>>
 }

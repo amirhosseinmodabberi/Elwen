@@ -12,12 +12,18 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import com.shinewhite.elwen.database.entity.SongEntity
+import com.shinewhite.elwen.database.model.SongSortOrder
 import com.shinewhite.elwen.player.PlayerController
+import com.shinewhite.elwen.preferences.SortPreferences
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 
 @HiltViewModel
 class HomeScreenViewmodel @Inject constructor(
     private val songRepository: SongRepository,
-    private val playerController: PlayerController
+    private val playerController: PlayerController,
+    private val sortPreferences: SortPreferences
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
@@ -31,15 +37,19 @@ class HomeScreenViewmodel @Inject constructor(
         loadData()
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun loadData() {
         viewModelScope.launch {
+            val sortedSongs = sortPreferences.sortOrder.flatMapLatest { order ->
+                songRepository.observeAllSongs(order).map { order to it }
+            }
             combine(
                 songRepository.observeRecentSongs(),
-                songRepository.observeAllSongs(),
+                sortedSongs,
                 isScanning,
                 scanError,
                 playerController.state
-            ) { recent, all, scanning, error, player ->
+            ) { recent, (order, all), scanning, error, player ->
                 libraryEntities = all
                 HomeUiState.Success(
                     recentSongs = recent.map { it.toSong() },
@@ -47,7 +57,8 @@ class HomeScreenViewmodel @Inject constructor(
                     isScanning = scanning,
                     scanError = error,
                     currentSongId = player.currentSongId,
-                    isPlaying = player.isPlaying
+                    isPlaying = player.isPlaying,
+                    sortOrder = order
                 )
             }
                 .catch { _uiState.value = HomeUiState.Error(it.message ?: "Could not load songs") }
@@ -69,7 +80,9 @@ class HomeScreenViewmodel @Inject constructor(
     fun onFavoriteClick(song: Song) {
         viewModelScope.launch {
             songRepository.setFavorite(song.id, !song.isFavorite)
-                .onFailure { _uiState.value = HomeUiState.Error(it.message ?: "Could not update favorite") }
+                .onFailure {
+                    _uiState.value = HomeUiState.Error(it.message ?: "Could not update favorite")
+                }
         }
     }
 
@@ -81,4 +94,6 @@ class HomeScreenViewmodel @Inject constructor(
         val index = libraryEntities.indexOfFirst { it.id == song.id }
         if (index >= 0) playerController.play(libraryEntities, index)
     }
+
+    fun onSortOrderSelected(order: SongSortOrder) = sortPreferences.setSortOrder(order)
 }

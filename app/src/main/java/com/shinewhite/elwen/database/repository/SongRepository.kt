@@ -5,6 +5,7 @@ import androidx.room.withTransaction
 import com.shinewhite.elwen.database.ElwenDatabase
 import com.shinewhite.elwen.database.dao.SongDao
 import com.shinewhite.elwen.database.entity.SongEntity
+import com.shinewhite.elwen.database.model.SongSortOrder
 import com.shinewhite.elwen.media.CoverStorage
 import com.shinewhite.elwen.media.MediaStoreScanner
 import kotlinx.coroutines.flow.Flow
@@ -19,7 +20,12 @@ class SongRepository @Inject constructor(
     private val coverStorage: CoverStorage
 ) {
 
-    fun observeAllSongs(): Flow<List<SongEntity>> = songDao.observeAllSongs()
+    fun observeAllSongs(sortOrder: SongSortOrder = SongSortOrder.Title): Flow<List<SongEntity>> =
+        when (sortOrder) {
+            SongSortOrder.Title -> songDao.observeAllSongs()
+            SongSortOrder.DateAdded -> songDao.observeSongsByDateAdded()
+            SongSortOrder.PlayCount -> songDao.observeSongsByPlayCount()
+        }
 
     fun observeRecentSongs(): Flow<List<SongEntity>> =
         songDao.observeRecentSongs(RECENT_SONGS_LIMIT)
@@ -41,14 +47,21 @@ class SongRepository @Inject constructor(
     }
 
     suspend fun markPlayed(songId: Long): Result<Unit> =
-        runCatching { songDao.setLastPlayed(songId, System.currentTimeMillis()) }
+        runCatching { songDao.recordPlay(songId, System.currentTimeMillis()) }
 
     suspend fun scanSongs(): Result<Unit> = runCatching {
         val scanned = scanner.scan()
         database.withTransaction {
             songDao.insertSongs(scanned)
             scanned.forEach {
-                songDao.updateMetadata(it.id, it.title, it.artist, it.durationMs, it.contentUri)
+                songDao.updateMetadata(
+                    it.id,
+                    it.title,
+                    it.artist,
+                    it.durationMs,
+                    it.contentUri,
+                    it.dateAddedMs
+                )
             }
             // Songs deleted from the device are removed from the library
             val scannedIds = scanned.mapTo(HashSet()) { it.id }
