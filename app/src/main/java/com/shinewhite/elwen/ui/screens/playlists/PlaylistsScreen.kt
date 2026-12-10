@@ -32,6 +32,7 @@ import com.shinewhite.elwen.ui.theme.ElwenTheme
 @Composable
 fun PlaylistsScreen(
     onPlaylistClick: (Long) -> Unit,
+    onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PlaylistsScreenViewmodel = hiltViewModel()
 ) {
@@ -57,6 +58,7 @@ fun PlaylistsScreen(
             playlists = state.playlists,
             onPlaylistClick = onPlaylistClick,
             onCreateClick = { showCreateDialog = true },
+            onSearchClick = onSearchClick,
             modifier = modifier
         )
     }
@@ -76,6 +78,7 @@ fun PlaylistsScreen(
 private fun PlaylistsContent(
     playlists: List<PlaylistSummary>,
     onPlaylistClick: (Long) -> Unit,
+    onSearchClick: () -> Unit,
     onCreateClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -96,7 +99,7 @@ private fun PlaylistsContent(
             ElwenScreenHeader(
                 subtitle = "${playlists.size} playlists",
                 title = "Playlists",
-                onSearchClick = {}
+                onSearchClick = onSearchClick
             )
         }
         item { NewPlaylistCard(onClick = onCreateClick) }
@@ -123,6 +126,7 @@ private fun PlaylistsContentPreview() {
                 PlaylistSummary(3, "Workout", null, 32)
             ),
             onPlaylistClick = {},
+            onSearchClick = {},
             onCreateClick = {}
         )
     }

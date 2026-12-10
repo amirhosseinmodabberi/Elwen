@@ -63,6 +63,15 @@ class SongRepository @Inject constructor(
 
     fun observeFavoriteSongs(): Flow<List<SongEntity>> = songDao.observeFavoriteSongs()
 
+    fun searchSongs(query: String): Flow<List<SongEntity>> {
+        // Escapes the LIKE wildcards so a typed % or _ is searched literally
+        val escaped = query.trim()
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        return songDao.searchSongs(escaped)
+    }
+
     private companion object {
         const val RECENT_SONGS_LIMIT = 10
         const val DELETE_CHUNK_SIZE = 500

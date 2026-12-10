@@ -49,4 +49,11 @@ interface SongDao {
 
     @Query("UPDATE songs SET coverPath = :coverPath WHERE id = :songId")
     suspend fun setCoverPath(songId: Long, coverPath: String?)
+
+    @Query(
+        "SELECT * FROM songs WHERE title LIKE '%' || :query || '%' ESCAPE '\\' " +
+                "OR artist LIKE '%' || :query || '%' ESCAPE '\\' " +
+                "ORDER BY title COLLATE NOCASE ASC"
+    )
+    fun searchSongs(query: String): Flow<List<SongEntity>>
 }

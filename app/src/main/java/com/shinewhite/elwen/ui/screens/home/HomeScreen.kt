@@ -51,6 +51,7 @@ private val recentCardGradients = listOf(
 
 @Composable
 fun HomeScreen(
+    onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeScreenViewmodel = hiltViewModel()
 ) {
@@ -112,6 +113,7 @@ fun HomeScreen(
                 onSongClick = viewModel::onSongClick,
                 onFavoriteClick = viewModel::onFavoriteClick,
                 onMoreClick = { sheetSong = it },
+                onSearchClick = onSearchClick,
                 modifier = modifier
             )
         }
@@ -138,6 +140,7 @@ private fun HomeContent(
     onSongClick: (Song) -> Unit,
     onMoreClick: (Song) -> Unit,
     onFavoriteClick: (Song) -> Unit,
+    onSearchClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -150,7 +153,7 @@ private fun HomeContent(
             ElwenScreenHeader(
                 subtitle = "Offline library · ${allSongs.size} songs",
                 title = "Your Music",
-                onSearchClick = {},
+                onSearchClick = onSearchClick,
                 modifier = Modifier.padding(horizontal = ElwenDimens.screenPadding)
             )
         }
@@ -221,7 +224,8 @@ private fun HomeScreenPreview() {
             onFavoriteClick = {},
             isPlaying = true,
             onSongClick = {},
-            onMoreClick = {}
+            onMoreClick = {},
+            onSearchClick = {}
         )
     }
 }

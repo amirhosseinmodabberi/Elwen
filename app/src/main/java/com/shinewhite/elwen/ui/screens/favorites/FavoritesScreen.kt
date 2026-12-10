@@ -46,6 +46,7 @@ import com.shinewhite.elwen.ui.theme.ElwenTheme
 
 @Composable
 fun FavoritesScreen(
+    onSearchClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FavoritesScreenViewmodel = hiltViewModel()
 ) {
@@ -77,6 +78,7 @@ fun FavoritesScreen(
             onFavoriteClick = viewModel::onFavoriteClick,
             onPlayAllClick = viewModel::onPlayAllClick,
             onShuffleClick = viewModel::onShuffleClick,
+            onSearchClick = onSearchClick,
             modifier = modifier
         )
     }
@@ -85,7 +87,8 @@ fun FavoritesScreen(
             song = song,
             onDismiss = { sheetSong = null }
         )
-    }}
+    }
+}
 
 @Composable
 private fun FavoritesContent(
@@ -96,6 +99,7 @@ private fun FavoritesContent(
     onFavoriteClick: (Song) -> Unit,
     onPlayAllClick: () -> Unit,
     onShuffleClick: () -> Unit,
+    onSearchClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -108,7 +112,7 @@ private fun FavoritesContent(
             ElwenScreenHeader(
                 subtitle = "${songs.size} songs · Offline",
                 title = "Favorites",
-                onSearchClick = {},
+                onSearchClick = onSearchClick,
                 modifier = Modifier.padding(horizontal = ElwenDimens.screenPadding)
             )
         }
@@ -201,7 +205,8 @@ private fun FavoritesContentPreview() {
             onMoreClick = {},
             onFavoriteClick = {},
             onPlayAllClick = {},
-            onShuffleClick = {}
+            onShuffleClick = {},
+            onSearchClick = {}
         )
     }
 }
@@ -217,7 +222,8 @@ private fun FavoritesEmptyPreview() {
             onMoreClick = {},
             onFavoriteClick = {},
             onPlayAllClick = {},
-            onShuffleClick = {}
+            onShuffleClick = {},
+            onSearchClick = {}
         )
     }
 }

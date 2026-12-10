@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -28,6 +29,8 @@ sealed class ElwenDestination(
         const val ARG_PLAYLIST_ID = "playlistId"
         fun createRoute(playlistId: Long) = "playlist/$playlistId"
     }
+
+    data object Search : ElwenDestination("search", "Search", Icons.Rounded.Search)
 
     companion object {
         val bottomBarItems by lazy { listOf(Home, Favorites, Playlists, Settings) }

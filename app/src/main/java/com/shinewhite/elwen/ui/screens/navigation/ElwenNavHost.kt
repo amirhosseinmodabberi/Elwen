@@ -15,25 +15,33 @@ import com.shinewhite.elwen.ui.screens.player.NowPlayingScreen
 import com.shinewhite.elwen.ui.screens.playlists.PlaylistDetailScreen
 import com.shinewhite.elwen.ui.screens.playlists.PlaylistsScreen
 import com.shinewhite.elwen.ui.screens.settings.SettingsScreen
+import com.shinewhite.elwen.ui.search.SearchScreen
 
 @Composable
 fun ElwenNavHost(
     navController: NavHostController,
     modifier: Modifier = Modifier
 ) {
+    val openSearch: () -> Unit = {
+        navController.navigate(ElwenDestination.Search.route) { launchSingleTop = true }
+    }
     NavHost(
         navController = navController,
         startDestination = ElwenDestination.Home.route,
         modifier = modifier
     ) {
-        composable(ElwenDestination.Home.route) { HomeScreen() }
-        composable(ElwenDestination.Favorites.route) { FavoritesScreen() }
+        composable(ElwenDestination.Home.route) { HomeScreen(onSearchClick = openSearch) }
+        composable(ElwenDestination.Favorites.route) { FavoritesScreen(onSearchClick = openSearch) }
         composable(ElwenDestination.Playlists.route) {
             PlaylistsScreen(
                 onPlaylistClick = { id ->
                     navController.navigate(ElwenDestination.PlaylistDetail.createRoute(id))
-                }
+                },
+                onSearchClick = openSearch
             )
+        }
+        composable(ElwenDestination.Search.route) {
+            SearchScreen(onBackClick = { navController.popBackStack() })
         }
         composable(
             route = ElwenDestination.PlaylistDetail.route,

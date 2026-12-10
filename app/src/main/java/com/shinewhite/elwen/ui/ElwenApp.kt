@@ -35,7 +35,8 @@ fun ElwenApp(playerViewModel: PlayerViewmodel = hiltViewModel()) {
     val currentRoute = backStackEntry?.destination?.route
     val hazeState = rememberHazeState()
     val playerState by playerViewModel.uiState.collectAsStateWithLifecycle()
-    val showBars = currentRoute != ElwenDestination.NowPlaying.route
+    val showBars = currentRoute != ElwenDestination.NowPlaying.route &&
+            currentRoute != ElwenDestination.Search.route
     val selectedRoute = if (currentRoute == ElwenDestination.PlaylistDetail.route) {
         ElwenDestination.Playlists.route
     } else {
