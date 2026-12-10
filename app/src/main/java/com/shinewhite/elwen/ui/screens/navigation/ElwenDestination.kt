@@ -3,6 +3,7 @@ package com.shinewhite.elwen.ui.screens.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Search
@@ -35,4 +36,7 @@ sealed class ElwenDestination(
     companion object {
         val bottomBarItems by lazy { listOf(Home, Favorites, Playlists, Settings) }
     }
+
+    data object RecentlyPlayed :
+        ElwenDestination("recently_played", "Recently Played", Icons.Rounded.History)
 }

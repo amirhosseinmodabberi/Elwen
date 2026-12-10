@@ -3,6 +3,7 @@ package com.shinewhite.elwen.player
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -33,6 +34,8 @@ class PlayerController @Inject constructor(
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var progressJob: Job? = null
+    private var listenedMs = 0L
+    private var playCounted = false
     private var controller: MediaController? = null
 
     private val _state = MutableStateFlow(PlayerState())
@@ -45,8 +48,9 @@ class PlayerController @Inject constructor(
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            val songId = mediaItem?.mediaId?.toLongOrNull() ?: return
-            ioScope.launch { songRepository.markPlayed(songId) }
+            // Every start of a song, including a repeat, begins a fresh listening count
+            listenedMs = 0L
+            playCounted = false
         }
     }
 
@@ -110,11 +114,25 @@ class PlayerController @Inject constructor(
         progressJob?.cancel()
         if (!player.isPlaying) return
         progressJob = mainScope.launch {
+            var lastTickAt = SystemClock.elapsedRealtime()
             while (true) {
                 publish(player)
                 delay(PROGRESS_INTERVAL_MS)
+                val now = SystemClock.elapsedRealtime()
+                registerListening(player, now - lastTickAt)
+                lastTickAt = now
             }
         }
+    }
+
+    // Counts only time the song was really playing, so seeking or pausing never adds to it
+    private fun registerListening(player: Player, elapsedMs: Long) {
+        if (playCounted || !player.isPlaying) return
+        listenedMs += elapsedMs
+        if (listenedMs < PLAY_THRESHOLD_MS) return
+        val songId = player.currentMediaItem?.mediaId?.toLongOrNull() ?: return
+        playCounted = true
+        ioScope.launch { songRepository.markPlayed(songId) }
     }
 
     private fun publish(player: Player) {
@@ -168,5 +186,6 @@ class PlayerController @Inject constructor(
 
     private companion object {
         const val PROGRESS_INTERVAL_MS = 500L
+        const val PLAY_THRESHOLD_MS = 30_000L
     }
 }

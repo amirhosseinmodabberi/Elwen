@@ -27,8 +27,8 @@ class SongRepository @Inject constructor(
             SongSortOrder.PlayCount -> songDao.observeSongsByPlayCount()
         }
 
-    fun observeRecentSongs(): Flow<List<SongEntity>> =
-        songDao.observeRecentSongs(RECENT_SONGS_LIMIT)
+    fun observeRecentSongs(limit: Int = RECENT_SONGS_LIMIT): Flow<List<SongEntity>> =
+        songDao.observeRecentSongs(limit)
 
     suspend fun setFavorite(songId: Long, isFavorite: Boolean): Result<Unit> =
         runCatching { songDao.setFavorite(songId, isFavorite) }
@@ -86,7 +86,7 @@ class SongRepository @Inject constructor(
     }
 
     private companion object {
-        const val RECENT_SONGS_LIMIT = 10
+        const val RECENT_SONGS_LIMIT = 30
         const val DELETE_CHUNK_SIZE = 500
     }
 }

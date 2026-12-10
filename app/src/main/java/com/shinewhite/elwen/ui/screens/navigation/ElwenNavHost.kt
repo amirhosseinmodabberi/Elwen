@@ -14,8 +14,9 @@ import com.shinewhite.elwen.ui.screens.home.HomeScreen
 import com.shinewhite.elwen.ui.screens.player.NowPlayingScreen
 import com.shinewhite.elwen.ui.screens.playlists.PlaylistDetailScreen
 import com.shinewhite.elwen.ui.screens.playlists.PlaylistsScreen
+import com.shinewhite.elwen.ui.screens.recent.RecentlyPlayedScreen
 import com.shinewhite.elwen.ui.screens.settings.SettingsScreen
-import com.shinewhite.elwen.ui.search.SearchScreen
+import com.shinewhite.elwen.ui.screens.search.SearchScreen
 
 @Composable
 fun ElwenNavHost(
@@ -30,7 +31,17 @@ fun ElwenNavHost(
         startDestination = ElwenDestination.Home.route,
         modifier = modifier
     ) {
-        composable(ElwenDestination.Home.route) { HomeScreen(onSearchClick = openSearch) }
+        composable(ElwenDestination.Home.route) {
+            HomeScreen(
+                onSearchClick = openSearch,
+                onSeeAllClick = {
+                    navController.navigate(ElwenDestination.RecentlyPlayed.route) { launchSingleTop = true }
+                }
+            )
+        }
+        composable(ElwenDestination.RecentlyPlayed.route) {
+            RecentlyPlayedScreen(onBackClick = { navController.popBackStack() })
+        }
         composable(ElwenDestination.Favorites.route) { FavoritesScreen(onSearchClick = openSearch) }
         composable(ElwenDestination.Playlists.route) {
             PlaylistsScreen(

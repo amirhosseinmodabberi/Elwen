@@ -19,6 +19,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 
+private const val HOME_RECENT_LIMIT = 10
+
 @HiltViewModel
 class HomeScreenViewmodel @Inject constructor(
     private val songRepository: SongRepository,
@@ -44,7 +46,7 @@ class HomeScreenViewmodel @Inject constructor(
                 songRepository.observeAllSongs(order).map { order to it }
             }
             combine(
-                songRepository.observeRecentSongs(),
+                songRepository.observeRecentSongs(HOME_RECENT_LIMIT),
                 sortedSongs,
                 isScanning,
                 scanError,

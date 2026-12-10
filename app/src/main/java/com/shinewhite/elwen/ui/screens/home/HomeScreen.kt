@@ -36,26 +36,20 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.google.common.collect.Multimaps.index
 import com.shinewhite.elwen.database.model.SongSortOrder
+import com.shinewhite.elwen.ui.components.AddToPlaylistSheet
 import com.shinewhite.elwen.ui.components.ElwenScreenHeader
 import com.shinewhite.elwen.ui.components.ElwenSectionHeader
 import com.shinewhite.elwen.ui.components.coverGradientFor
+import com.shinewhite.elwen.ui.components.recentCardGradientFor
 import com.shinewhite.elwen.ui.theme.ElwenDimens
 import com.shinewhite.elwen.ui.theme.ElwenTheme
-import com.shinewhite.elwen.ui.theme.Green700
-import com.shinewhite.elwen.ui.theme.Green800
-import com.shinewhite.elwen.ui.theme.Green900
-import com.shinewhite.elwen.ui.components.AddToPlaylistSheet
-
-private val recentCardGradients = listOf(
-    listOf(Green800, Green700),
-    listOf(Green900, Green700),
-    listOf(Green700, Green800)
-)
 
 @Composable
 fun HomeScreen(
     onSearchClick: () -> Unit,
+    onSeeAllClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeScreenViewmodel = hiltViewModel()
 ) {
@@ -120,6 +114,7 @@ fun HomeScreen(
                 onSearchClick = onSearchClick,
                 sortOrder = state.sortOrder,
                 onSortOrderSelected = viewModel::onSortOrderSelected,
+                onSeeAllClick = onSeeAllClick,
                 modifier = modifier
             )
         }
@@ -149,6 +144,7 @@ private fun HomeContent(
     onSearchClick: () -> Unit,
     sortOrder: SongSortOrder,
     onSortOrderSelected: (SongSortOrder) -> Unit,
+    onSeeAllClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -170,6 +166,7 @@ private fun HomeContent(
                 ElwenSectionHeader(
                     title = "Recently Played",
                     actionText = "See all",
+                    onActionClick = onSeeAllClick,
                     modifier = Modifier.padding(horizontal = ElwenDimens.screenPadding)
                 )
             }
@@ -182,7 +179,7 @@ private fun HomeContent(
                     itemsIndexed(recentSongs, key = { _, song -> song.id }) { index, song ->
                         RecentlyPlayedCard(
                             song = song,
-                            gradientColors = recentCardGradients[index % recentCardGradients.size],
+                            gradientColors = recentCardGradientFor(index),
                             isPlaying = isPlaying && song.id == currentSongId,
                             onPlayClick = { onSongClick(song) },
                             onFavoriteClick = { onFavoriteClick(song) },
@@ -245,6 +242,7 @@ private fun HomeScreenPreview() {
             onMoreClick = {},
             sortOrder = SongSortOrder.Title,
             onSortOrderSelected = {},
+            onSeeAllClick = {},
             onSearchClick = {}
         )
     }

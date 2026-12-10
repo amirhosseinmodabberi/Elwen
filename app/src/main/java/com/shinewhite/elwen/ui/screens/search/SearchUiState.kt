@@ -1,4 +1,4 @@
-package com.shinewhite.elwen.ui.search
+package com.shinewhite.elwen.ui.screens.search
 
 import com.shinewhite.elwen.ui.screens.home.Song
 

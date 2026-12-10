@@ -37,10 +37,10 @@ fun ElwenApp(playerViewModel: PlayerViewmodel = hiltViewModel()) {
     val playerState by playerViewModel.uiState.collectAsStateWithLifecycle()
     val showBars = currentRoute != ElwenDestination.NowPlaying.route &&
             currentRoute != ElwenDestination.Search.route
-    val selectedRoute = if (currentRoute == ElwenDestination.PlaylistDetail.route) {
-        ElwenDestination.Playlists.route
-    } else {
-        currentRoute
+    val selectedRoute = when (currentRoute) {
+        ElwenDestination.PlaylistDetail.route -> ElwenDestination.Playlists.route
+        ElwenDestination.RecentlyPlayed.route -> ElwenDestination.Home.route
+        else -> currentRoute
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -82,7 +82,9 @@ fun ElwenApp(playerViewModel: PlayerViewmodel = hiltViewModel()) {
                             navController.popBackStack(destination.route, inclusive = false)
                         } else {
                             navController.navigate(destination.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
                                 launchSingleTop = true
                                 restoreState = true
                             }

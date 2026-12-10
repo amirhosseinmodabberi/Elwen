@@ -1,4 +1,4 @@
-package com.shinewhite.elwen.ui.search
+package com.shinewhite.elwen.ui.screens.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
