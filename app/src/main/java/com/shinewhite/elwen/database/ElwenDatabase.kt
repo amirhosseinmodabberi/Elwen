@@ -10,7 +10,7 @@ import com.shinewhite.elwen.database.entity.SongEntity
 
 @Database(
     entities = [SongEntity::class, PlaylistEntity::class, PlaylistSongCrossRef::class],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class ElwenDatabase : RoomDatabase() {

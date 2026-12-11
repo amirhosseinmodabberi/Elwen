@@ -22,7 +22,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -34,6 +37,8 @@ class PlayerController @Inject constructor(
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var progressJob: Job? = null
+
+    private var artworkJob: Job? = null
     private var listenedMs = 0L
     private var playCounted = false
     private var controller: MediaController? = null
@@ -51,6 +56,7 @@ class PlayerController @Inject constructor(
             // Every start of a song, including a repeat, begins a fresh listening count
             listenedMs = 0L
             playCounted = false
+            observeArtwork(mediaItem?.mediaId?.toLongOrNull())
         }
     }
 
@@ -105,6 +111,7 @@ class PlayerController @Inject constructor(
                 connected.addListener(listener)
                 publish(connected)
                 trackProgress(connected)
+                observeArtwork(connected.currentMediaItem?.mediaId?.toLongOrNull())
             }
         }, ContextCompat.getMainExecutor(context))
     }
@@ -157,6 +164,7 @@ class PlayerController @Inject constructor(
 
     private fun SongEntity.toMediaItem(): MediaItem {
         val uri = Uri.parse(contentUri)
+        val artworkUri = (coverPath ?: artworkPath)?.let { Uri.fromFile(File(it)) }
         return MediaItem.Builder()
             .setMediaId(id.toString())
             .setUri(uri)
@@ -165,6 +173,7 @@ class PlayerController @Inject constructor(
                 MediaMetadata.Builder()
                     .setTitle(title)
                     .setArtist(artist)
+                    .setArtworkUri(artworkUri)
                     .build()
             )
             .build()
@@ -187,5 +196,28 @@ class PlayerController @Inject constructor(
     private companion object {
         const val PROGRESS_INTERVAL_MS = 500L
         const val PLAY_THRESHOLD_MS = 30_000L
+    }
+
+    // Keeps the notification artwork in sync when the cover of the playing song changes
+    private fun observeArtwork(songId: Long?) {
+        artworkJob?.cancel()
+        if (songId == null) return
+        artworkJob = mainScope.launch {
+            songRepository.observeSong(songId)
+                .map { song -> song?.let { it.coverPath ?: it.artworkPath } }
+                .distinctUntilChanged()
+                .collect { updateArtwork(songId, it) }
+        }
+    }
+
+    private fun updateArtwork(songId: Long, artworkPath: String?) {
+        val player = controller ?: return
+        val artworkUri = artworkPath?.let { Uri.fromFile(File(it)) }
+        for (index in 0 until player.mediaItemCount) {
+            val item = player.getMediaItemAt(index)
+            if (item.mediaId != songId.toString() || item.mediaMetadata.artworkUri == artworkUri) continue
+            val metadata = item.mediaMetadata.buildUpon().setArtworkUri(artworkUri).build()
+            player.replaceMediaItem(index, item.buildUpon().setMediaMetadata(metadata).build())
+        }
     }
 }

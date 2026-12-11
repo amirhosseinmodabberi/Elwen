@@ -6,6 +6,7 @@ import com.shinewhite.elwen.database.ElwenDatabase
 import com.shinewhite.elwen.database.dao.SongDao
 import com.shinewhite.elwen.database.entity.SongEntity
 import com.shinewhite.elwen.database.model.SongSortOrder
+import com.shinewhite.elwen.media.ArtworkExtractor
 import com.shinewhite.elwen.media.CoverStorage
 import com.shinewhite.elwen.media.MediaStoreScanner
 import kotlinx.coroutines.flow.Flow
@@ -17,7 +18,8 @@ class SongRepository @Inject constructor(
     private val database: ElwenDatabase,
     private val songDao: SongDao,
     private val scanner: MediaStoreScanner,
-    private val coverStorage: CoverStorage
+    private val coverStorage: CoverStorage,
+    private val artworkExtractor: ArtworkExtractor
 ) {
 
     fun observeAllSongs(sortOrder: SongSortOrder = SongSortOrder.Title): Flow<List<SongEntity>> =
@@ -70,6 +72,7 @@ class SongRepository @Inject constructor(
                 .chunked(DELETE_CHUNK_SIZE)
                 .forEach { songDao.deleteByIds(it) }
         }
+        extractMissingArtwork()
     }
 
     fun observeSong(songId: Long): Flow<SongEntity?> = songDao.observeSong(songId)
@@ -88,5 +91,16 @@ class SongRepository @Inject constructor(
     private companion object {
         const val RECENT_SONGS_LIMIT = 30
         const val DELETE_CHUNK_SIZE = 500
+        const val ARTWORK_BATCH_SIZE = 25
+    }
+
+    private suspend fun extractMissingArtwork() {
+        songDao.getSongsWithoutArtworkCheck().chunked(ARTWORK_BATCH_SIZE).forEach { batch ->
+            val results = batch.map { it.id to artworkExtractor.extract(it.id, it.contentUri) }
+            // One transaction per batch, so the lists refresh once per batch
+            database.withTransaction {
+                results.forEach { (id, path) -> songDao.setArtwork(id, path) }
+            }
+        }
     }
 }

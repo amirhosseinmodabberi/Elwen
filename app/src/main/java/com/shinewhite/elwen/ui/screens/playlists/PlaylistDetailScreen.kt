@@ -103,6 +103,7 @@ fun PlaylistDetailScreen(
         ChangeCoverSheet(
             subtitle = successState.name,
             coverPath = successState.coverPath,
+            hasCustomCover = successState.coverPath != null,
             gradientColors = coverGradientFor(successState.playlistId + 1),
             onImagePicked = viewModel::onCoverPicked,
             onRemoveCover = viewModel::onCoverRemoved,

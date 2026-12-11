@@ -55,7 +55,8 @@ class PlayerViewmodel @Inject constructor(
                     durationMs = player.durationMs,
                     shuffleEnabled = player.shuffleEnabled,
                     repeatMode = player.repeatMode,
-                    coverPath = song?.coverPath,
+                    coverPath = song?.coverPath ?: song?.artworkPath,
+                    hasCustomCover = song?.coverPath != null,
                     errorMessage = errorMessage
                 )
             }.collect { _uiState.value = it }

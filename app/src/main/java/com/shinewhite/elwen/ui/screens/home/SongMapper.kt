@@ -8,7 +8,7 @@ fun SongEntity.toSong(): Song = Song(
     artist = artist,
     duration = formatDuration(durationMs),
     isFavorite = isFavorite,
-    coverPath = coverPath
+    coverPath = coverPath ?: artworkPath
 )
 
 fun formatDuration(durationMs: Long): String {

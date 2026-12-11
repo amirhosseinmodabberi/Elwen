@@ -13,6 +13,7 @@ data class PlayerUiState(
     val shuffleEnabled: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.Off,
     val coverPath: String? = null,
+    val hasCustomCover: Boolean = false,
     val errorMessage: String? = null
 ) {
     val progress: Float

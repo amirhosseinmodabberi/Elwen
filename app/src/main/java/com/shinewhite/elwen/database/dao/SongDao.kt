@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.shinewhite.elwen.database.entity.SongEntity
+import com.shinewhite.elwen.database.model.ArtworkTarget
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -69,4 +70,10 @@ interface SongDao {
 
     @Query("SELECT * FROM songs ORDER BY playCount DESC, title COLLATE NOCASE ASC")
     fun observeSongsByPlayCount(): Flow<List<SongEntity>>
+
+    @Query("SELECT id, contentUri FROM songs WHERE artworkChecked = 0")
+    suspend fun getSongsWithoutArtworkCheck(): List<ArtworkTarget>
+
+    @Query("UPDATE songs SET artworkPath = :artworkPath, artworkChecked = 1 WHERE id = :songId")
+    suspend fun setArtwork(songId: Long, artworkPath: String?)
 }

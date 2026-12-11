@@ -44,6 +44,7 @@ import com.shinewhite.elwen.ui.theme.Green700
 fun ChangeCoverSheet(
     subtitle: String,
     coverPath: String?,
+    hasCustomCover: Boolean,
     gradientColors: List<Color>,
     onImagePicked: (Uri) -> Unit,
     onRemoveCover: () -> Unit,
@@ -76,7 +77,8 @@ fun ChangeCoverSheet(
                 onRemoveCover()
                 onDismiss()
             },
-            onCancelClick = onDismiss
+            onCancelClick = onDismiss,
+            hasCustomCover = hasCustomCover
         )
     }
 }
@@ -85,6 +87,7 @@ fun ChangeCoverSheet(
 private fun ChangeCoverContent(
     subtitle: String,
     coverPath: String?,
+    hasCustomCover: Boolean,
     gradientColors: List<Color>,
     onGalleryClick: () -> Unit,
     onRemoveClick: () -> Unit,
@@ -133,7 +136,7 @@ private fun ChangeCoverContent(
             label = "Choose from gallery",
             onClick = onGalleryClick
         )
-        if (coverPath != null) {
+        if (hasCustomCover) {
             CoverOptionRow(
                 icon = Icons.Rounded.Restore,
                 label = "Use default cover",
@@ -193,6 +196,7 @@ private fun ChangeCoverContentPreview() {
         ChangeCoverContent(
             subtitle = "Midnight Drive · Lunar Echo",
             coverPath = null,
+            hasCustomCover = false,
             gradientColors = listOf(Green700, Green300),
             onGalleryClick = {},
             onRemoveClick = {},

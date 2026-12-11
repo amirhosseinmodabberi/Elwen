@@ -96,6 +96,7 @@ fun NowPlayingScreen(
         NowPlayingSheet.Cover -> ChangeCoverSheet(
             subtitle = "${state.title} · ${state.artist}",
             coverPath = state.coverPath,
+            hasCustomCover = state.hasCustomCover,
             gradientColors = coverGradientFor(songId),
             onImagePicked = viewModel::onCoverPicked,
             onRemoveCover = viewModel::onCoverRemoved,
