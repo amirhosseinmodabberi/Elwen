@@ -29,9 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -46,7 +44,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shinewhite.elwen.ui.components.AddToPlaylistSheet
 import com.shinewhite.elwen.ui.components.GlassIconButton
 import com.shinewhite.elwen.ui.components.coverGradientFor
 import com.shinewhite.elwen.ui.components.glass
@@ -63,7 +60,6 @@ fun SearchScreen(
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var sheetSong by remember { mutableStateOf<Song?>(null) }
 
     SearchContent(
         query = query,
@@ -72,11 +68,8 @@ fun SearchScreen(
         onBackClick = onBackClick,
         onSongClick = viewModel::onSongClick,
         onFavoriteClick = viewModel::onFavoriteClick,
-        onMoreClick = { sheetSong = it },
         modifier = modifier
     )
-
-    sheetSong?.let { AddToPlaylistSheet(song = it, onDismiss = { sheetSong = null }) }
 }
 
 @Composable
@@ -87,7 +80,6 @@ private fun SearchContent(
     onBackClick: () -> Unit,
     onSongClick: (Song) -> Unit,
     onFavoriteClick: (Song) -> Unit,
-    onMoreClick: (Song) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -147,8 +139,9 @@ private fun SearchContent(
                             isPlaying = song.id == uiState.currentSongId,
                             onClick = { onSongClick(song) },
                             onFavoriteClick = { onFavoriteClick(song) },
-                            onMoreClick = { onMoreClick(song) },
-                            modifier = Modifier.padding(horizontal = ElwenDimens.screenPadding / 2)
+                            modifier = Modifier
+                                .padding(horizontal = ElwenDimens.screenPadding / 2)
+                                .animateItem()
                         )
                     }
                 }
@@ -263,7 +256,6 @@ private fun SearchContentPreview() {
             onBackClick = {},
             onSongClick = {},
             onFavoriteClick = {},
-            onMoreClick = {}
         )
     }
 }
@@ -279,7 +271,6 @@ private fun SearchEmptyPreview() {
             onBackClick = {},
             onSongClick = {},
             onFavoriteClick = {},
-            onMoreClick = {}
         )
     }
 }

@@ -41,11 +41,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.shinewhite.elwen.ui.components.AddToPlaylistSheet
 import com.shinewhite.elwen.ui.components.ChangeCoverSheet
 import com.shinewhite.elwen.ui.components.ElwenCover
 import com.shinewhite.elwen.ui.components.ElwenPillButton
 import com.shinewhite.elwen.ui.components.GlassIconButton
+import com.shinewhite.elwen.ui.components.SongContextAction
 import com.shinewhite.elwen.ui.components.coverGradientFor
 import com.shinewhite.elwen.ui.components.songCountText
 import com.shinewhite.elwen.ui.screens.home.Song
@@ -60,7 +60,6 @@ fun PlaylistDetailScreen(
     viewModel: PlaylistDetailViewmodel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    var sheetSong by remember { mutableStateOf<Song?>(null) }
     var showCoverSheet by remember { mutableStateOf(false) }
 
     when (val state = uiState) {
@@ -85,18 +84,17 @@ fun PlaylistDetailScreen(
             onBackClick = onBackClick,
             onDeleteConfirmed = { viewModel.onDeleteConfirmed(onDeleted = onBackClick) },
             onSongClick = viewModel::onSongClick,
-            onMoreClick = { sheetSong = it },
             onPlayAllClick = viewModel::onPlayAllClick,
             onShuffleClick = viewModel::onShuffleClick,
             playlistId = state.playlistId,
             coverPath = state.coverPath,
             errorMessage = state.errorMessage,
             onChangeCoverClick = { showCoverSheet = true },
+            onRemoveFromPlaylist = viewModel::onRemoveFromPlaylist,
             modifier = modifier
         )
     }
 
-    sheetSong?.let { AddToPlaylistSheet(song = it, onDismiss = { sheetSong = null }) }
 
     val successState = uiState as? PlaylistDetailUiState.Success
     if (showCoverSheet && successState != null) {
@@ -120,13 +118,13 @@ private fun PlaylistDetailContent(
     onBackClick: () -> Unit,
     onDeleteConfirmed: () -> Unit,
     onSongClick: (Song) -> Unit,
-    onMoreClick: (Song) -> Unit,
     onPlayAllClick: () -> Unit,
     onShuffleClick: () -> Unit,
     playlistId: Long,
     coverPath: String?,
     errorMessage: String?,
     onChangeCoverClick: () -> Unit,
+    onRemoveFromPlaylist: (Song) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -252,8 +250,11 @@ private fun PlaylistDetailContent(
                     isPlaying = song.id == currentSongId,
                     onClick = { onSongClick(song) },
                     onFavoriteClick = {},
-                    onMoreClick = { onMoreClick(song) },
-                    modifier = Modifier.padding(horizontal = ElwenDimens.screenPadding / 2)
+                    contextAction = SongContextAction.RemoveFromPlaylist,
+                    onContextAction = { onRemoveFromPlaylist(song) },
+                    modifier = Modifier
+                        .padding(horizontal = ElwenDimens.screenPadding / 2)
+                        .animateItem()
                 )
             }
         }
@@ -291,13 +292,13 @@ private fun PlaylistDetailContentPreview() {
             onBackClick = {},
             onDeleteConfirmed = {},
             onSongClick = {},
-            onMoreClick = {},
             onPlayAllClick = {},
             onShuffleClick = {},
             playlistId = 1,
             coverPath = null,
             errorMessage = null,
             onChangeCoverClick = {},
+            onRemoveFromPlaylist = {}
         )
     }
 }

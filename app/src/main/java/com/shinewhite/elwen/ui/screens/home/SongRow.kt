@@ -11,7 +11,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +26,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.shinewhite.elwen.ui.components.ElwenCover
+import com.shinewhite.elwen.ui.components.SongContextAction
+import com.shinewhite.elwen.ui.components.SongOptionsButton
 import com.shinewhite.elwen.ui.components.glass
 import com.shinewhite.elwen.ui.theme.ElwenDimens
 import com.shinewhite.elwen.ui.theme.ElwenTheme
@@ -41,7 +42,8 @@ fun SongRow(
     isPlaying: Boolean,
     onClick: () -> Unit,
     onFavoriteClick: () -> Unit,
-    onMoreClick: () -> Unit,
+    contextAction: SongContextAction? = null,
+    onContextAction: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -86,14 +88,11 @@ fun SongRow(
                 modifier = Modifier.size(20.dp)
             )
         }
-        IconButton(onClick = onMoreClick) {
-            Icon(
-                imageVector = Icons.Rounded.MoreHoriz,
-                contentDescription = "More",
-                tint = colors.primary,
-                modifier = Modifier.size(20.dp)
-            )
-        }
+        SongOptionsButton(
+            song = song,
+            contextAction = contextAction,
+            onContextAction = onContextAction
+        )
     }
 }
 
@@ -126,7 +125,6 @@ private fun SongRowPreview() {
                 isPlaying = false,
                 onClick = {},
                 onFavoriteClick = {},
-                onMoreClick = {}
             )
             SongRow(
                 song = Song(2, "Ocean Eyes", "Nova Sky", "4:05", false),
@@ -134,7 +132,6 @@ private fun SongRowPreview() {
                 isPlaying = true,
                 onClick = {},
                 onFavoriteClick = {},
-                onMoreClick = {}
             )
         }
     }

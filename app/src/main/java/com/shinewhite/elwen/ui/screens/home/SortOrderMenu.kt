@@ -10,8 +10,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +24,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.shinewhite.elwen.database.model.SongSortOrder
+import com.shinewhite.elwen.ui.components.ElwenDropdownMenu
+import com.shinewhite.elwen.ui.components.ElwenMenuItem
 import com.shinewhite.elwen.ui.theme.ElwenTheme
 
 @Composable
@@ -58,18 +58,14 @@ fun SortOrderMenu(
                 modifier = Modifier.size(18.dp)
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        ElwenDropdownMenu(expanded = expanded, onDismiss = { expanded = false }) {
             SongSortOrder.entries.forEach { order ->
-                DropdownMenuItem(
-                    text = { Text(order.label()) },
+                ElwenMenuItem(
+                    text = order.label(),
+                    trailingIcon = if (order == current) Icons.Rounded.Check else null,
                     onClick = {
                         onSelected(order)
                         expanded = false
-                    },
-                    trailingIcon = if (order == current) {
-                        { Icon(Icons.Rounded.Check, contentDescription = null) }
-                    } else {
-                        null
                     }
                 )
             }

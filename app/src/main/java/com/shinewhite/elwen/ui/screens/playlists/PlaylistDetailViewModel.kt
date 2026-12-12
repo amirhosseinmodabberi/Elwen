@@ -109,4 +109,11 @@ class PlaylistDetailViewmodel @Inject constructor(
                 }
         }
     }
+
+    fun onRemoveFromPlaylist(song: Song) {
+        viewModelScope.launch {
+            playlistRepository.removeSong(playlistId, song.id)
+                .onFailure { error.value = it.message ?: "Could not remove the song" }
+        }
+    }
 }

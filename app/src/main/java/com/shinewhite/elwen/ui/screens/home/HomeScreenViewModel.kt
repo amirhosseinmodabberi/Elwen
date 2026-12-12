@@ -98,4 +98,8 @@ class HomeScreenViewmodel @Inject constructor(
     }
 
     fun onSortOrderSelected(order: SongSortOrder) = sortPreferences.setSortOrder(order)
+
+    fun onRemoveFromRecent(song: Song) {
+        viewModelScope.launch { songRepository.removeFromRecent(song.id) }
+    }
 }

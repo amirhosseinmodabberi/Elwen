@@ -14,7 +14,13 @@ private val ElwenColorScheme = darkColorScheme(
     surface = Green900,
     onSurface = Green100,
     surfaceVariant = Green800,
-    onSurfaceVariant = Green300
+    onSurfaceVariant = Green300,
+    surfaceContainerLowest = Green950,
+    surfaceContainerLow = Green900,
+    surfaceContainer = Green900,
+    surfaceContainerHigh = Green800,
+    surfaceContainerHighest = Green700,
+    outlineVariant = Green100.copy(alpha = 0.18f)
 )
 
 @Composable

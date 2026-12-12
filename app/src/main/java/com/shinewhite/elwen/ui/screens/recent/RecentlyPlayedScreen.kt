@@ -68,6 +68,7 @@ fun RecentlyPlayedScreen(
             onBackClick = onBackClick,
             onSongClick = viewModel::onSongClick,
             onFavoriteClick = viewModel::onFavoriteClick,
+            onRemoveFromRecent = viewModel::onRemoveFromRecent,
             modifier = modifier
         )
     }
@@ -81,6 +82,7 @@ private fun RecentlyPlayedContent(
     onBackClick: () -> Unit,
     onSongClick: (Song) -> Unit,
     onFavoriteClick: (Song) -> Unit,
+    onRemoveFromRecent: (Song) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -136,7 +138,9 @@ private fun RecentlyPlayedContent(
                     isCurrent = song.id == currentSongId,
                     isPlaying = isPlaying,
                     onPlayClick = { onSongClick(song) },
-                    onFavoriteClick = { onFavoriteClick(song) }
+                    onRemoveFromRecent = { onRemoveFromRecent(song) },
+                    onFavoriteClick = { onFavoriteClick(song) },
+                    modifier = Modifier.animateItem()
                 )
             }
         }
@@ -191,7 +195,8 @@ private fun RecentlyPlayedContentPreview() {
             isPlaying = true,
             onBackClick = {},
             onSongClick = {},
-            onFavoriteClick = {}
+            onFavoriteClick = {},
+            onRemoveFromRecent = {}
         )
     }
 }
@@ -206,7 +211,8 @@ private fun RecentlyPlayedEmptyPreview() {
             isPlaying = false,
             onBackClick = {},
             onSongClick = {},
-            onFavoriteClick = {}
+            onFavoriteClick = {},
+            onRemoveFromRecent = {}
         )
     }
 }

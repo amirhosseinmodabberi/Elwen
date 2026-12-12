@@ -64,4 +64,11 @@ class RecentlyPlayedScreenViewmodel @Inject constructor(
                 .onFailure { _uiState.value = RecentlyPlayedUiState.Error(it.message ?: "Could not update favorite") }
         }
     }
+
+    fun onRemoveFromRecent(song: Song) {
+        viewModelScope.launch {
+            songRepository.removeFromRecent(song.id)
+                .onFailure { _uiState.value = RecentlyPlayedUiState.Error(it.message ?: "Could not remove the song") }
+        }
+    }
 }

@@ -76,4 +76,10 @@ interface SongDao {
 
     @Query("UPDATE songs SET artworkPath = :artworkPath, artworkChecked = 1 WHERE id = :songId")
     suspend fun setArtwork(songId: Long, artworkPath: String?)
+
+    @Query("SELECT * FROM songs WHERE id = :songId")
+    suspend fun getSong(songId: Long): SongEntity?
+
+    @Query("UPDATE songs SET lastPlayedAt = NULL WHERE id = :songId")
+    suspend fun clearLastPlayed(songId: Long)
 }

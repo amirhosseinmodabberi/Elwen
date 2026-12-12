@@ -13,6 +13,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.shinewhite.elwen.database.entity.SongEntity
 import com.shinewhite.elwen.database.repository.SongRepository
+import com.shinewhite.elwen.media.DefaultCoverStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,12 +33,12 @@ import javax.inject.Singleton
 @Singleton
 class PlayerController @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val songRepository: SongRepository
+    private val songRepository: SongRepository,
+    private val defaultCoverStore: DefaultCoverStore
 ) {
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var progressJob: Job? = null
-
     private var artworkJob: Job? = null
     private var listenedMs = 0L
     private var playCounted = false
@@ -74,6 +75,15 @@ class PlayerController @Inject constructor(
     fun togglePlayPause() {
         val player = controller ?: return
         if (player.isPlaying) player.pause() else player.play()
+    }
+
+    fun removeFromQueue(songId: Long) {
+        val player = controller ?: return
+        for (index in player.mediaItemCount - 1 downTo 0) {
+            if (player.getMediaItemAt(index).mediaId == songId.toString()) {
+                player.removeMediaItem(index)
+            }
+        }
     }
 
     fun skipToNext() {
@@ -212,7 +222,7 @@ class PlayerController @Inject constructor(
 
     private fun updateArtwork(songId: Long, artworkPath: String?) {
         val player = controller ?: return
-        val artworkUri = artworkPath?.let { Uri.fromFile(File(it)) }
+        val artworkUri = artworkUriFor(songId, artworkPath)
         for (index in 0 until player.mediaItemCount) {
             val item = player.getMediaItemAt(index)
             if (item.mediaId != songId.toString() || item.mediaMetadata.artworkUri == artworkUri) continue
@@ -220,4 +230,7 @@ class PlayerController @Inject constructor(
             player.replaceMediaItem(index, item.buildUpon().setMediaMetadata(metadata).build())
         }
     }
+
+    private fun artworkUriFor(songId: Long, path: String?): Uri =
+        if (path != null) Uri.fromFile(File(path)) else defaultCoverStore.uriFor(songId)
 }

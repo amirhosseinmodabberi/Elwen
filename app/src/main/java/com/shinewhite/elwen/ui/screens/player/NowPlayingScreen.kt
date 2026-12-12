@@ -1,5 +1,6 @@
 package com.shinewhite.elwen.ui.screens.player
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -258,12 +259,14 @@ private fun NowPlayingContent(
                     .size(ElwenDimens.playPauseButtonSize)
                     .background(colors.primary, CircleShape)
             ) {
-                Icon(
-                    imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    contentDescription = if (state.isPlaying) "Pause" else "Play",
-                    tint = colors.onPrimary,
-                    modifier = Modifier.size(36.dp)
-                )
+                Crossfade(targetState = state.isPlaying, label = "play pause") { playing ->
+                    Icon(
+                        imageVector = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = if (playing) "Pause" else "Play",
+                        tint = colors.onPrimary,
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
             }
             IconButton(onClick = onNextClick, modifier = Modifier.size(56.dp)) {
                 Icon(

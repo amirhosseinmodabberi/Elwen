@@ -103,4 +103,15 @@ class SongRepository @Inject constructor(
             }
         }
     }
+
+    suspend fun removeFromRecent(songId: Long): Result<Unit> =
+        runCatching { songDao.clearLastPlayed(songId) }
+
+    // Removes the library record and the image files of a song already deleted from the device
+    suspend fun removeSongRecord(songId: Long): Result<Unit> = runCatching {
+        val song = songDao.getSong(songId)
+        songDao.deleteByIds(listOf(songId))
+        coverStorage.delete(song?.coverPath)
+        coverStorage.delete(song?.artworkPath)
+    }
 }

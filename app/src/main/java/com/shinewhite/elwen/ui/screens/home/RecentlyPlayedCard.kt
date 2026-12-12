@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,19 +28,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.shinewhite.elwen.ui.components.GlassIconButton
+import com.shinewhite.elwen.ui.components.SongContextAction
+import com.shinewhite.elwen.ui.components.SongOptionsButton
 import com.shinewhite.elwen.ui.components.glass
 import com.shinewhite.elwen.ui.theme.ElwenDimens
 import com.shinewhite.elwen.ui.theme.ElwenTheme
 import com.shinewhite.elwen.ui.theme.Green700
 import com.shinewhite.elwen.ui.theme.Green800
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.ui.layout.ContentScale
-import coil3.compose.AsyncImage
 import com.shinewhite.elwen.ui.theme.Green950
 import java.io.File
 
@@ -50,6 +52,7 @@ fun RecentlyPlayedCard(
     isPlaying: Boolean,
     onPlayClick: () -> Unit,
     onFavoriteClick: () -> Unit,
+    onRemoveFromRecent: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -90,7 +93,10 @@ fun RecentlyPlayedCard(
                 .padding(20.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                modifier = Modifier.padding(end = 44.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 Text(
                     text = song.title,
                     style = MaterialTheme.typography.headlineMedium,
@@ -154,6 +160,16 @@ fun RecentlyPlayedCard(
                 }
             }
         }
+        SongOptionsButton(
+            song = song,
+            contextAction = SongContextAction.RemoveFromRecent,
+            onContextAction = onRemoveFromRecent,
+            isGlass = true,
+            glassSize = 36.dp,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(10.dp)
+        )
     }
 }
 
@@ -166,7 +182,8 @@ private fun RecentlyPlayedCardPreview() {
             gradientColors = listOf(Green800, Green700),
             isPlaying = false,
             onPlayClick = {},
-            onFavoriteClick = {}
+            onFavoriteClick = {},
+            onRemoveFromRecent = {}
         )
     }
 }

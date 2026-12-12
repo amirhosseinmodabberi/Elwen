@@ -1,5 +1,6 @@
 package com.shinewhite.elwen.ui.components
 
+import androidx.compose.animation.Crossfade
 import com.shinewhite.elwen.ui.theme.ElwenTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -90,12 +91,14 @@ fun MiniPlayer(
                 .size(40.dp)
                 .background(colors.primary, CircleShape)
         ) {
-            Icon(
-                imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                contentDescription = if (state.isPlaying) "Pause" else "Play",
-                tint = colors.onPrimary,
-                modifier = Modifier.size(22.dp)
-            )
+            Crossfade(targetState = state.isPlaying, label = "play pause") { playing ->
+                Icon(
+                    imageVector = if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (playing) "Pause" else "Play",
+                    tint = colors.onPrimary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
         }
     }
 }

@@ -36,9 +36,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.google.common.collect.Multimaps.index
 import com.shinewhite.elwen.database.model.SongSortOrder
-import com.shinewhite.elwen.ui.components.AddToPlaylistSheet
 import com.shinewhite.elwen.ui.components.ElwenScreenHeader
 import com.shinewhite.elwen.ui.components.ElwenSectionHeader
 import com.shinewhite.elwen.ui.components.coverGradientFor
@@ -56,7 +54,6 @@ fun HomeScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var hasPermission by remember { mutableStateOf(context.hasAudioPermission()) }
-    var sheetSong by remember { mutableStateOf<Song?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted -> hasPermission = granted }
@@ -110,16 +107,15 @@ fun HomeScreen(
                 isPlaying = state.isPlaying,
                 onSongClick = viewModel::onSongClick,
                 onFavoriteClick = viewModel::onFavoriteClick,
-                onMoreClick = { sheetSong = it },
                 onSearchClick = onSearchClick,
                 sortOrder = state.sortOrder,
                 onSortOrderSelected = viewModel::onSortOrderSelected,
                 onSeeAllClick = onSeeAllClick,
+                onRemoveFromRecent = viewModel::onRemoveFromRecent,
                 modifier = modifier
             )
         }
     }
-    sheetSong?.let { AddToPlaylistSheet(song = it, onDismiss = { sheetSong = null }) }
 }
 
 @Composable
@@ -139,12 +135,12 @@ private fun HomeContent(
     currentSongId: Long?,
     isPlaying: Boolean,
     onSongClick: (Song) -> Unit,
-    onMoreClick: (Song) -> Unit,
     onFavoriteClick: (Song) -> Unit,
     onSearchClick: () -> Unit,
     sortOrder: SongSortOrder,
     onSortOrderSelected: (SongSortOrder) -> Unit,
     onSeeAllClick: () -> Unit,
+    onRemoveFromRecent: (Song) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -183,6 +179,7 @@ private fun HomeContent(
                             isPlaying = isPlaying && song.id == currentSongId,
                             onPlayClick = { onSongClick(song) },
                             onFavoriteClick = { onFavoriteClick(song) },
+                            onRemoveFromRecent = { onRemoveFromRecent(song) }
                         )
                     }
                 }
@@ -214,8 +211,9 @@ private fun HomeContent(
                 coverColors = coverGradientFor(song.id),
                 onClick = { onSongClick(song) },
                 onFavoriteClick = { onFavoriteClick(song) },
-                onMoreClick = { onMoreClick(song) },
-                modifier = Modifier.padding(horizontal = ElwenDimens.screenPadding / 2)
+                modifier = Modifier
+                    .padding(horizontal = ElwenDimens.screenPadding / 2)
+                    .animateItem()
             )
         }
     }
@@ -239,11 +237,11 @@ private fun HomeScreenPreview() {
             onFavoriteClick = {},
             isPlaying = true,
             onSongClick = {},
-            onMoreClick = {},
             sortOrder = SongSortOrder.Title,
             onSortOrderSelected = {},
             onSeeAllClick = {},
-            onSearchClick = {}
+            onSearchClick = {},
+            onRemoveFromRecent = {},
         )
     }
 }

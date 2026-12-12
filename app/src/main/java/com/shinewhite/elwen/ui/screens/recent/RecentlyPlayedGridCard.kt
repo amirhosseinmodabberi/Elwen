@@ -36,6 +36,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.shinewhite.elwen.ui.components.GlassIconButton
+import com.shinewhite.elwen.ui.components.SongContextAction
+import com.shinewhite.elwen.ui.components.SongOptionsButton
 import com.shinewhite.elwen.ui.components.recentCardGradientFor
 import com.shinewhite.elwen.ui.screens.home.Song
 import com.shinewhite.elwen.ui.theme.ElwenDimens
@@ -51,6 +53,7 @@ fun RecentlyPlayedGridCard(
     isPlaying: Boolean,
     onPlayClick: () -> Unit,
     onFavoriteClick: () -> Unit,
+    onRemoveFromRecent: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -92,7 +95,10 @@ fun RecentlyPlayedGridCard(
                 .padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                modifier = Modifier.padding(end = 44.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Text(
                     text = song.title,
                     style = MaterialTheme.typography.titleMedium,
@@ -148,6 +154,16 @@ fun RecentlyPlayedGridCard(
                 }
             }
         }
+        SongOptionsButton(
+            song = song,
+            contextAction = SongContextAction.RemoveFromRecent,
+            onContextAction = onRemoveFromRecent,
+            isGlass = true,
+            glassSize = 36.dp,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(10.dp)
+        )
     }
 }
 
@@ -166,6 +182,7 @@ private fun RecentlyPlayedGridCardPreview() {
                 isPlaying = true,
                 onPlayClick = {},
                 onFavoriteClick = {},
+                onRemoveFromRecent = {},
                 modifier = Modifier.weight(1f)
             )
             RecentlyPlayedGridCard(
@@ -175,6 +192,7 @@ private fun RecentlyPlayedGridCardPreview() {
                 isPlaying = false,
                 onPlayClick = {},
                 onFavoriteClick = {},
+                onRemoveFromRecent = {},
                 modifier = Modifier.weight(1f)
             )
         }

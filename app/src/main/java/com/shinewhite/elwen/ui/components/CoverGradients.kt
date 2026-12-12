@@ -18,8 +18,11 @@ private val songCoverGradients = listOf(
     listOf(Green700, Green100)
 )
 
-fun coverGradientFor(songId: Long): List<Color> =
-    songCoverGradients[(songId % songCoverGradients.size).toInt()]
+fun coverGradientIndexFor(songId: Long): Int = (songId % songCoverGradients.size).toInt()
+
+fun coverGradientAt(index: Int): List<Color> = songCoverGradients[index]
+
+fun coverGradientFor(songId: Long): List<Color> = coverGradientAt(coverGradientIndexFor(songId))
 
 // Dark icon on light covers so it stays readable
 @Composable
