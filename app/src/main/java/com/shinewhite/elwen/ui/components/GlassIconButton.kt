@@ -7,6 +7,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import com.shinewhite.elwen.ui.theme.ElwenDimens
@@ -17,18 +18,19 @@ fun GlassIconButton(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = ElwenDimens.cardActionSize
+    size: Dp = ElwenDimens.cardActionSize,
+    tint: Color = MaterialTheme.colorScheme.onBackground
 ) {
     IconButton(
         onClick = onClick,
         modifier = modifier
             .size(size)
-            .glass(CircleShape)
+            .glass(CircleShape, tint = tint)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.onBackground
+            tint = tint
         )
     }
 }

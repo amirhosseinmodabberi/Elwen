@@ -36,4 +36,5 @@ object ElwenDimens {
     val playlistCardCorner = 26.dp
     val gridCardCorner = 24.dp
     val gridSpacing = 16.dp
+    val nowPlayingDiscSize = 280.dp
 }

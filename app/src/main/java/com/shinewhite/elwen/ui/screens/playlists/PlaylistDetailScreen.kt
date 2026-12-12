@@ -42,11 +42,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shinewhite.elwen.ui.components.ChangeCoverSheet
+import com.shinewhite.elwen.ui.components.CoverTheme
 import com.shinewhite.elwen.ui.components.ElwenCover
 import com.shinewhite.elwen.ui.components.ElwenPillButton
 import com.shinewhite.elwen.ui.components.GlassIconButton
 import com.shinewhite.elwen.ui.components.SongContextAction
 import com.shinewhite.elwen.ui.components.coverGradientFor
+import com.shinewhite.elwen.ui.components.coverThemeBackground
+import com.shinewhite.elwen.ui.components.rememberAnimatedCoverTheme
 import com.shinewhite.elwen.ui.components.songCountText
 import com.shinewhite.elwen.ui.screens.home.Song
 import com.shinewhite.elwen.ui.screens.home.SongRow
@@ -91,6 +94,7 @@ fun PlaylistDetailScreen(
             errorMessage = state.errorMessage,
             onChangeCoverClick = { showCoverSheet = true },
             onRemoveFromPlaylist = viewModel::onRemoveFromPlaylist,
+            theme = state.theme,
             modifier = modifier
         )
     }
@@ -125,141 +129,149 @@ private fun PlaylistDetailContent(
     errorMessage: String?,
     onChangeCoverClick: () -> Unit,
     onRemoveFromPlaylist: (Song) -> Unit,
+    theme: CoverTheme,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
     var showDeleteDialog by remember { mutableStateOf(false) }
+    val animatedTheme = rememberAnimatedCoverTheme(theme)
 
-    LazyColumn(
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(bottom = ElwenDimens.bottomBarSpace + ElwenDimens.miniPlayerSpace)
+            .coverThemeBackground(animatedTheme)
     ) {
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = ElwenDimens.screenPadding, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                GlassIconButton(
-                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Back",
-                    onClick = onBackClick
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = songCountText(songs.size),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant
-                    )
-                    Text(
-                        text = name,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                GlassIconButton(
-                    icon = Icons.Rounded.Delete,
-                    contentDescription = "Delete playlist",
-                    onClick = { showDeleteDialog = true }
-                )
-            }
-        }
-        item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Box {
-                    ElwenCover(
-                        coverPath = coverPath,
-                        gradientColors = coverGradientFor(playlistId + 1),
-                        iconSize = 72.dp,
-                        modifier = Modifier
-                            .size(180.dp)
-                            .clip(RoundedCornerShape(ElwenDimens.playlistCardCorner))
-                    )
-                    GlassIconButton(
-                        icon = Icons.Rounded.Image,
-                        contentDescription = "Change cover",
-                        onClick = onChangeCoverClick,
-                        size = 40.dp,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(8.dp)
-                    )
-                }
-                errorMessage?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.error
-                    )
-                }
-            }
-        }
-        if (songs.isEmpty()) {
-            item {
-                Text(
-                    text = "This playlist is empty.\nUse the ••• menu on any song to add it here.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = ElwenDimens.screenPadding, vertical = 64.dp)
-                )
-            }
-        } else {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
+            contentPadding = PaddingValues(bottom = ElwenDimens.bottomBarSpace + ElwenDimens.miniPlayerSpace)
+        ) {
+            // ...the existing items stay unchanged
             item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = ElwenDimens.screenPadding),
+                        .padding(horizontal = ElwenDimens.screenPadding, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    ElwenPillButton(
-                        text = "Play all",
-                        icon = Icons.Rounded.PlayArrow,
-                        onClick = onPlayAllClick,
-                        isAccent = true,
-                        modifier = Modifier.weight(1f)
+                    GlassIconButton(
+                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        onClick = onBackClick
                     )
-                    ElwenPillButton(
-                        text = "Shuffle",
-                        icon = Icons.Rounded.Shuffle,
-                        onClick = onShuffleClick,
-                        modifier = Modifier.weight(1f)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = songCountText(songs.size),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant
+                        )
+                        Text(
+                            text = name,
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    GlassIconButton(
+                        icon = Icons.Rounded.Delete,
+                        contentDescription = "Delete playlist",
+                        onClick = { showDeleteDialog = true }
                     )
                 }
             }
-            item { Spacer(Modifier.height(ElwenDimens.sectionSpacing)) }
-            items(songs, key = { it.id }) { song ->
-                SongRow(
-                    song = song,
-                    coverColors = coverGradientFor(song.id),
-                    isPlaying = song.id == currentSongId,
-                    onClick = { onSongClick(song) },
-                    onFavoriteClick = {},
-                    contextAction = SongContextAction.RemoveFromPlaylist,
-                    onContextAction = { onRemoveFromPlaylist(song) },
+            item {
+                Column(
                     modifier = Modifier
-                        .padding(horizontal = ElwenDimens.screenPadding / 2)
-                        .animateItem()
-                )
+                        .fillMaxWidth()
+                        .padding(bottom = 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box {
+                        ElwenCover(
+                            coverPath = coverPath,
+                            gradientColors = coverGradientFor(playlistId + 1),
+                            iconSize = 72.dp,
+                            modifier = Modifier
+                                .size(180.dp)
+                                .clip(RoundedCornerShape(ElwenDimens.playlistCardCorner))
+                        )
+                        GlassIconButton(
+                            icon = Icons.Rounded.Image,
+                            contentDescription = "Change cover",
+                            onClick = onChangeCoverClick,
+                            size = 40.dp,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(8.dp)
+                        )
+                    }
+                    errorMessage?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.error
+                        )
+                    }
+                }
+            }
+            if (songs.isEmpty()) {
+                item {
+                    Text(
+                        text = "This playlist is empty.\nUse the ••• menu on any song to add it here.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = ElwenDimens.screenPadding, vertical = 64.dp)
+                    )
+                }
+            } else {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = ElwenDimens.screenPadding),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        ElwenPillButton(
+                            text = "Play all",
+                            icon = Icons.Rounded.PlayArrow,
+                            onClick = onPlayAllClick,
+                            isAccent = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ElwenPillButton(
+                            text = "Shuffle",
+                            icon = Icons.Rounded.Shuffle,
+                            onClick = onShuffleClick,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                item { Spacer(Modifier.height(ElwenDimens.sectionSpacing)) }
+                items(songs, key = { it.id }) { song ->
+                    SongRow(
+                        song = song,
+                        coverColors = coverGradientFor(song.id),
+                        isPlaying = song.id == currentSongId,
+                        onClick = { onSongClick(song) },
+                        onFavoriteClick = {},
+                        contextAction = SongContextAction.RemoveFromPlaylist,
+                        onContextAction = { onRemoveFromPlaylist(song) },
+                        modifier = Modifier
+                            .padding(horizontal = ElwenDimens.screenPadding / 2)
+                            .animateItem()
+                    )
+                }
             }
         }
     }
-
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
@@ -298,6 +310,7 @@ private fun PlaylistDetailContentPreview() {
             coverPath = null,
             errorMessage = null,
             onChangeCoverClick = {},
+            theme = CoverTheme.Default,
             onRemoveFromPlaylist = {}
         )
     }

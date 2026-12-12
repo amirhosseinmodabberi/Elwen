@@ -1,5 +1,6 @@
 package com.shinewhite.elwen.ui.screens.playlists
 
+import com.shinewhite.elwen.ui.components.CoverTheme
 import com.shinewhite.elwen.ui.screens.home.Song
 
 sealed interface PlaylistDetailUiState {
@@ -10,7 +11,8 @@ sealed interface PlaylistDetailUiState {
         val songs: List<Song>,
         val currentSongId: Long?,
         val coverPath: String?,
-        val errorMessage: String?
+        val errorMessage: String?,
+        val theme: CoverTheme
     ) : PlaylistDetailUiState
 
     data class Error(val message: String) : PlaylistDetailUiState

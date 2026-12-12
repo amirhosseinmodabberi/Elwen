@@ -10,5 +10,6 @@ data class PlayerState(
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val shuffleEnabled: Boolean = false,
-    val repeatMode: RepeatMode = RepeatMode.Off
+    val repeatMode: RepeatMode = RepeatMode.Off,
+    val playlistId: Long? = null
 )

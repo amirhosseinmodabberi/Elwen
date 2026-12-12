@@ -39,6 +39,7 @@ class PlayerController @Inject constructor(
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var progressJob: Job? = null
+    private var sourcePlaylistId: Long? = null
     private var artworkJob: Job? = null
     private var listenedMs = 0L
     private var playCounted = false
@@ -65,8 +66,9 @@ class PlayerController @Inject constructor(
         connect()
     }
 
-    fun play(songs: List<SongEntity>, startIndex: Int) {
+    fun play(songs: List<SongEntity>, startIndex: Int, playlistId: Long? = null) {
         val player = controller ?: return
+        sourcePlaylistId = playlistId
         player.setMediaItems(songs.map { it.toMediaItem() }, startIndex, 0L)
         player.prepare()
         player.play()
@@ -162,7 +164,8 @@ class PlayerController @Inject constructor(
             positionMs = player.currentPosition,
             durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: 0L,
             shuffleEnabled = player.shuffleModeEnabled,
-            repeatMode = player.repeatMode.toRepeatMode()
+            repeatMode = player.repeatMode.toRepeatMode(),
+            playlistId = sourcePlaylistId
         )
     }
 
@@ -189,18 +192,18 @@ class PlayerController @Inject constructor(
             .build()
     }
 
-    fun playInOrder(songs: List<SongEntity>) {
+    fun playInOrder(songs: List<SongEntity>, playlistId: Long? = null) {
         val player = controller ?: return
         if (songs.isEmpty()) return
         player.shuffleModeEnabled = false
-        play(songs, 0)
+        play(songs, 0, playlistId)
     }
 
-    fun playShuffled(songs: List<SongEntity>) {
+    fun playShuffled(songs: List<SongEntity>, playlistId: Long? = null) {
         val player = controller ?: return
         if (songs.isEmpty()) return
         player.shuffleModeEnabled = true
-        play(songs, songs.indices.random())
+        play(songs, songs.indices.random(), playlistId)
     }
 
     private companion object {

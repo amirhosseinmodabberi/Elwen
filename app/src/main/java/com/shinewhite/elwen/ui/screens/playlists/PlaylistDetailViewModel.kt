@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.shinewhite.elwen.database.entity.SongEntity
 import com.shinewhite.elwen.database.repository.PlaylistRepository
 import com.shinewhite.elwen.player.PlayerController
+import com.shinewhite.elwen.ui.components.CoverThemeExtractor
+import com.shinewhite.elwen.ui.components.coverGradientFor
 import com.shinewhite.elwen.ui.screens.home.Song
 import com.shinewhite.elwen.ui.screens.home.toSong
 import com.shinewhite.elwen.ui.screens.navigation.ElwenDestination
@@ -16,6 +18,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -23,7 +27,8 @@ import javax.inject.Inject
 class PlaylistDetailViewmodel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val playlistRepository: PlaylistRepository,
-    private val playerController: PlayerController
+    private val playerController: PlayerController,
+    private val themeExtractor: CoverThemeExtractor
 ) : ViewModel() {
 
     private val playlistId: Long =
@@ -33,6 +38,12 @@ class PlaylistDetailViewmodel @Inject constructor(
     val uiState: StateFlow<PlaylistDetailUiState> = _uiState.asStateFlow()
 
     private var songEntities: List<SongEntity> = emptyList()
+
+    // Recomputed only when the playlist cover changes
+    private val themeFlow = playlistRepository.observePlaylist(playlistId)
+        .map { it?.coverPath }
+        .distinctUntilChanged()
+        .map { path -> themeExtractor.themeFor(path, coverGradientFor(playlistId + 1)) }
 
     private val error = MutableStateFlow<String?>(null)
 
@@ -46,8 +57,9 @@ class PlaylistDetailViewmodel @Inject constructor(
                 playlistRepository.observePlaylist(playlistId),
                 playlistRepository.observePlaylistSongs(playlistId),
                 playerController.state,
-                error
-            ) { playlist, songs, player, errorMessage ->
+                error,
+                themeFlow
+            ) { playlist, songs, player, errorMessage, theme ->
                 songEntities = songs
                 if (playlist == null) {
                     PlaylistDetailUiState.Loading
@@ -58,7 +70,8 @@ class PlaylistDetailViewmodel @Inject constructor(
                         songs = songs.map { it.toSong() },
                         currentSongId = player.currentSongId,
                         coverPath = playlist.coverPath,
-                        errorMessage = errorMessage
+                        errorMessage = errorMessage,
+                        theme = theme
                     )
                 }
             }
@@ -76,12 +89,12 @@ class PlaylistDetailViewmodel @Inject constructor(
             return
         }
         val index = songEntities.indexOfFirst { it.id == song.id }
-        if (index >= 0) playerController.play(songEntities, index)
+        if (index >= 0) playerController.play(songEntities, index, playlistId)
     }
 
-    fun onPlayAllClick() = playerController.playInOrder(songEntities)
+    fun onPlayAllClick() = playerController.playInOrder(songEntities, playlistId)
 
-    fun onShuffleClick() = playerController.playShuffled(songEntities)
+    fun onShuffleClick() = playerController.playShuffled(songEntities, playlistId)
 
     fun onCoverPicked(uri: Uri) {
         error.value = null

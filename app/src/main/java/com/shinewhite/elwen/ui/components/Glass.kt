@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeInput
@@ -15,13 +16,14 @@ import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 
 @Composable
-fun Modifier.glass(shape: Shape, fillAlpha: Float = 0.10f): Modifier {
-    val tint = MaterialTheme.colorScheme.onBackground
-    return this
-        .clip(shape)
-        .background(tint.copy(alpha = fillAlpha))
-        .border(1.dp, tint.copy(alpha = 0.18f), shape)
-}
+fun Modifier.glass(
+    shape: Shape,
+    fillAlpha: Float = 0.10f,
+    tint: Color = MaterialTheme.colorScheme.onBackground
+): Modifier = this
+    .clip(shape)
+    .background(tint.copy(alpha = fillAlpha))
+    .border(1.dp, tint.copy(alpha = 0.18f), shape)
 
 @Composable
 fun Modifier.glassBlur(hazeState: HazeState, shape: Shape): Modifier {
