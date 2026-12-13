@@ -3,6 +3,7 @@ package com.shinewhite.elwen.ui.screens.player
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shinewhite.elwen.database.repository.PlaylistRepository
 import com.shinewhite.elwen.database.repository.SongRepository
 import com.shinewhite.elwen.player.PlayerController
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -10,18 +11,21 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import okio.`-DeprecatedOkio`.source
 import javax.inject.Inject
 
 @HiltViewModel
 class PlayerViewmodel @Inject constructor(
     private val playerController: PlayerController,
-    private val songRepository: SongRepository
+    private val songRepository: SongRepository,
+    private val playlistRepository: PlaylistRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlayerUiState())
@@ -43,8 +47,21 @@ class PlayerViewmodel @Inject constructor(
                 if (songId == null) flowOf(null) else songRepository.observeSong(songId)
             }
 
+        val playlist = playerController.state
+            .map { it.playlistId }
+            .distinctUntilChanged()
+            .flatMapLatest { id ->
+                if (id == null) flowOf(null) else playlistRepository.observePlaylist(id)
+            }
+
         viewModelScope.launch {
-            combine(playerController.state, currentSong, error) { player, song, errorMessage ->
+            combine(
+                playerController.state,
+                currentSong,
+                error,
+                playlist,
+                playerController.sleepRemainingMs
+            ) { player, song, errorMessage, source, sleepMs ->
                 PlayerUiState(
                     songId = player.currentSongId,
                     title = player.title,
@@ -57,7 +74,10 @@ class PlayerViewmodel @Inject constructor(
                     repeatMode = player.repeatMode,
                     coverPath = song?.coverPath ?: song?.artworkPath,
                     hasCustomCover = song?.coverPath != null,
-                    errorMessage = errorMessage
+                    errorMessage = errorMessage,
+                    playlistId = source?.id,
+                    playlistCoverPath = source?.coverPath,
+                    sleepRemainingMs = sleepMs
                 )
             }.collect { _uiState.value = it }
         }
@@ -102,4 +122,8 @@ class PlayerViewmodel @Inject constructor(
                 .onFailure { error.value = it.message ?: "Could not remove the cover" }
         }
     }
+
+    fun onStartSleepTimer(durationMs: Long) = playerController.startSleepTimer(durationMs)
+
+    fun onCancelSleepTimer() = playerController.cancelSleepTimer()
 }

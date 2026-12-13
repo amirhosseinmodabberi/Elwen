@@ -39,6 +39,10 @@ class PlayerController @Inject constructor(
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var progressJob: Job? = null
+
+    private var sleepJob: Job? = null
+    private val _sleepRemainingMs = MutableStateFlow<Long?>(null)
+    val sleepRemainingMs: StateFlow<Long?> = _sleepRemainingMs.asStateFlow()
     private var sourcePlaylistId: Long? = null
     private var artworkJob: Job? = null
     private var listenedMs = 0L
@@ -209,6 +213,8 @@ class PlayerController @Inject constructor(
     private companion object {
         const val PROGRESS_INTERVAL_MS = 500L
         const val PLAY_THRESHOLD_MS = 30_000L
+        const val SLEEP_FADE_MS = 10_000L
+        const val SLEEP_TICK_MS = 500L
     }
 
     // Keeps the notification artwork in sync when the cover of the playing song changes
@@ -236,4 +242,30 @@ class PlayerController @Inject constructor(
 
     private fun artworkUriFor(songId: Long, path: String?): Uri =
         if (path != null) Uri.fromFile(File(path)) else defaultCoverStore.uriFor(songId)
+
+    // The volume fades out during the last seconds, then the music pauses
+    fun startSleepTimer(durationMs: Long) {
+        sleepJob?.cancel()
+        sleepJob = mainScope.launch {
+            val endsAt = SystemClock.elapsedRealtime() + durationMs
+            while (true) {
+                val remaining = endsAt - SystemClock.elapsedRealtime()
+                if (remaining <= 0) break
+                _sleepRemainingMs.value = remaining
+                controller?.volume =
+                    if (remaining < SLEEP_FADE_MS) remaining.toFloat() / SLEEP_FADE_MS else 1f
+                delay(SLEEP_TICK_MS)
+            }
+            controller?.pause()
+            controller?.volume = 1f
+            _sleepRemainingMs.value = null
+        }
+    }
+
+    fun cancelSleepTimer() {
+        sleepJob?.cancel()
+        sleepJob = null
+        controller?.volume = 1f
+        _sleepRemainingMs.value = null
+    }
 }

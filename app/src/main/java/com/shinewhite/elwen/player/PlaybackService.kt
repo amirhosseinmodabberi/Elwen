@@ -8,9 +8,16 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class PlaybackService : MediaSessionService() {
 
+    @Inject
+    lateinit var audioEffects: AudioEffectsController
+
+    private var exoPlayer: ExoPlayer? = null
     private var mediaSession: MediaSession? = null
 
     override fun onCreate() {
@@ -25,6 +32,8 @@ class PlaybackService : MediaSessionService() {
             )
             .setHandleAudioBecomingNoisy(true)
             .build()
+        exoPlayer = player
+        audioEffects.attach(player)
         mediaSession = MediaSession.Builder(this, player)
             .setCallback(SessionCallback())
             .build()
@@ -34,11 +43,13 @@ class PlaybackService : MediaSessionService() {
         mediaSession
 
     override fun onDestroy() {
+        exoPlayer?.let { audioEffects.detach(it) }
         mediaSession?.run {
             player.release()
             release()
         }
         mediaSession = null
+        exoPlayer = null
         super.onDestroy()
     }
 

@@ -14,7 +14,10 @@ data class PlayerUiState(
     val repeatMode: RepeatMode = RepeatMode.Off,
     val coverPath: String? = null,
     val hasCustomCover: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val playlistId: Long? = null,
+    val playlistCoverPath: String? = null,
+    val sleepRemainingMs: Long? = null
 ) {
     val progress: Float
         get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f

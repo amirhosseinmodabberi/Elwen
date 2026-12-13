@@ -36,5 +36,7 @@ object ElwenDimens {
     val playlistCardCorner = 26.dp
     val gridCardCorner = 24.dp
     val gridSpacing = 16.dp
-    val nowPlayingDiscSize = 280.dp
+    // Disc diameter relative to the cover; the disc center sits on the cover's edge, so half of it shows
+    val discRatio = 0.88f
+    val playlistDetailCoverSize = 180.dp
 }

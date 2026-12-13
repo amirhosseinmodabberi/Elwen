@@ -64,6 +64,11 @@ class PlaylistDetailViewmodel @Inject constructor(
                 if (playlist == null) {
                     PlaylistDetailUiState.Loading
                 } else {
+                    val playingSong = if (player.playlistId == playlistId) {
+                        songs.firstOrNull { it.id == player.currentSongId }
+                    } else {
+                        null
+                    }
                     PlaylistDetailUiState.Success(
                         playlistId = playlist.id,
                         name = playlist.name,
@@ -71,7 +76,10 @@ class PlaylistDetailViewmodel @Inject constructor(
                         currentSongId = player.currentSongId,
                         coverPath = playlist.coverPath,
                         errorMessage = errorMessage,
-                        theme = theme
+                        theme = theme,
+                        isPlaying = player.isPlaying,
+                        discSongId = playingSong?.id,
+                        discCoverPath = playingSong?.let { it.coverPath ?: it.artworkPath }
                     )
                 }
             }

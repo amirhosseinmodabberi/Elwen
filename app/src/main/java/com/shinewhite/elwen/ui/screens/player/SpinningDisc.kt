@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.shinewhite.elwen.ui.components.ElwenCover
 import com.shinewhite.elwen.ui.components.coverGradientFor
@@ -30,7 +31,8 @@ fun SpinningDisc(
     coverPath: String?,
     gradientColors: List<Color>,
     isSpinning: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iconSize: Dp = 72.dp
 ) {
     val rotation = remember { Animatable(0f) }
 
@@ -54,7 +56,7 @@ fun SpinningDisc(
         ElwenCover(
             coverPath = coverPath,
             gradientColors = gradientColors,
-            iconSize = 72.dp,
+            iconSize = iconSize,
             modifier = Modifier.fillMaxSize()
         )
         Canvas(modifier = Modifier.fillMaxSize()) {

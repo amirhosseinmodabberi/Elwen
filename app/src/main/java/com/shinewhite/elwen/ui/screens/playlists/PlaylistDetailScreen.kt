@@ -95,7 +95,10 @@ fun PlaylistDetailScreen(
             onChangeCoverClick = { showCoverSheet = true },
             onRemoveFromPlaylist = viewModel::onRemoveFromPlaylist,
             theme = state.theme,
-            modifier = modifier
+            modifier = modifier,
+            isPlaying = state.isPlaying,
+            discSongId = state.discSongId,
+            discCoverPath = state.discCoverPath,
         )
     }
 
@@ -130,7 +133,10 @@ private fun PlaylistDetailContent(
     onChangeCoverClick: () -> Unit,
     onRemoveFromPlaylist: (Song) -> Unit,
     theme: CoverTheme,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    discSongId: Long?,
+    isPlaying: Boolean,
+    discCoverPath: String?
 ) {
     val colors = MaterialTheme.colorScheme
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -192,22 +198,13 @@ private fun PlaylistDetailContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Box {
-                        ElwenCover(
+                        PlaylistCoverWithDisc(
+                            playlistId = playlistId,
                             coverPath = coverPath,
-                            gradientColors = coverGradientFor(playlistId + 1),
-                            iconSize = 72.dp,
-                            modifier = Modifier
-                                .size(180.dp)
-                                .clip(RoundedCornerShape(ElwenDimens.playlistCardCorner))
-                        )
-                        GlassIconButton(
-                            icon = Icons.Rounded.Image,
-                            contentDescription = "Change cover",
-                            onClick = onChangeCoverClick,
-                            size = 40.dp,
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(8.dp)
+                            discSongId = discSongId,
+                            discCoverPath = discCoverPath,
+                            isPlaying = isPlaying,
+                            onChangeCoverClick = onChangeCoverClick
                         )
                     }
                     errorMessage?.let {
@@ -311,7 +308,10 @@ private fun PlaylistDetailContentPreview() {
             errorMessage = null,
             onChangeCoverClick = {},
             theme = CoverTheme.Default,
-            onRemoveFromPlaylist = {}
+            onRemoveFromPlaylist = {},
+            isPlaying = true,
+            discSongId = 1,
+            discCoverPath = null
         )
     }
 }

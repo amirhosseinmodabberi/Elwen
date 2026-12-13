@@ -46,6 +46,8 @@ import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -85,8 +87,7 @@ import com.shinewhite.elwen.ui.theme.ElwenTheme
 import kotlin.math.abs
 import kotlin.math.sin
 
-private enum class NowPlayingSheet { Playlist, Cover }
-
+private enum class NowPlayingSheet { Playlist, Cover, Sleep, Equalizer }
 private data class CoverKey(val songId: Long?, val coverPath: String?)
 
 private data class TitleKey(val songId: Long?, val title: String, val artist: String)
@@ -115,7 +116,9 @@ fun NowPlayingScreen(
         onSeek = viewModel::onSeek,
         onAddToPlaylistClick = { activeSheet = NowPlayingSheet.Playlist },
         onChangeCoverClick = { activeSheet = NowPlayingSheet.Cover },
-        modifier = modifier
+        onSleepClick = { activeSheet = NowPlayingSheet.Sleep },
+        onEqualizerClick = { activeSheet = NowPlayingSheet.Equalizer },
+        modifier = modifier,
     )
 
     val songId = state.songId ?: return
@@ -135,6 +138,16 @@ fun NowPlayingScreen(
             onDismiss = { activeSheet = null }
         )
 
+        NowPlayingSheet.Sleep -> SleepTimerSheet(
+            remainingMs = state.sleepRemainingMs,
+            songRemainingMs = (state.durationMs - state.positionMs).coerceAtLeast(0L),
+            onStart = viewModel::onStartSleepTimer,
+            onCancel = viewModel::onCancelSleepTimer,
+            onDismiss = { activeSheet = null }
+        )
+
+        NowPlayingSheet.Equalizer -> EqualizerSheet(onDismiss = { activeSheet = null })
+
         null -> Unit
     }
 }
@@ -153,6 +166,8 @@ private fun NowPlayingContent(
     onSeek: (Float) -> Unit,
     onAddToPlaylistClick: () -> Unit,
     onChangeCoverClick: () -> Unit,
+    onSleepClick: () -> Unit,
+    onEqualizerClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val theme = rememberAnimatedCoverTheme(extras.theme)
@@ -347,7 +362,7 @@ private fun NowPlayingContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .glass(RoundedCornerShape(28.dp), fillAlpha = 0.10f, tint = Color.White)
-                    .padding(horizontal = 32.dp, vertical = 14.dp),
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 NowPlayingAction(
@@ -363,6 +378,20 @@ private fun NowPlayingContent(
                     iconColor = content,
                     labelColor = contentVariant,
                     onClick = onChangeCoverClick
+                )
+                NowPlayingAction(
+                    icon = Icons.Rounded.Timer,
+                    label = state.sleepRemainingMs?.let { formatDuration(it) } ?: "Sleep",
+                    iconColor = content,
+                    labelColor = contentVariant,
+                    onClick = onSleepClick
+                )
+                NowPlayingAction(
+                    icon = Icons.Rounded.Tune,
+                    label = "EQ",
+                    iconColor = content,
+                    labelColor = contentVariant,
+                    onClick = onEqualizerClick
                 )
             }
             state.errorMessage?.let {
@@ -386,8 +415,6 @@ private fun NowPlayingArtwork(
     glowColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val coverSize = ElwenDimens.nowPlayingCoverSize
-    val discSize = ElwenDimens.nowPlayingDiscSize
     val coverShape = RoundedCornerShape(ElwenDimens.nowPlayingCoverCorner)
     val discProgress by animateFloatAsState(
         targetValue = if (playlistId != null) 1f else 0f,
@@ -395,15 +422,13 @@ private fun NowPlayingArtwork(
         label = "disc progress"
     )
 
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(coverSize)
-    ) {
-        val centeredCoverX = (maxWidth - coverSize) / 2
-        // The disc starts hidden behind the cover and slides out to the right edge
-        val discHiddenX = centeredCoverX + (coverSize - discSize) / 2
-        val discShownX = maxWidth - discSize
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val fullCoverSize = minOf(ElwenDimens.nowPlayingCoverSize, maxWidth)
+        // With the disc, the cover plus half of the disc fills the whole width
+        val shrunkCoverSize = maxWidth / (1f + ElwenDimens.discRatio / 2f)
+        val coverSize = fullCoverSize + (shrunkCoverSize - fullCoverSize) * discProgress
+        val discSize = coverSize * ElwenDimens.discRatio
+        val coverX = (maxWidth - coverSize) / 2 * (1f - discProgress)
 
         if (discProgress > 0f) {
             SpinningDisc(
@@ -412,7 +437,8 @@ private fun NowPlayingArtwork(
                 isSpinning = isPlaying,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .offset(x = discHiddenX + (discShownX - discHiddenX) * discProgress)
+                    // Starts hidden under the cover and slides out to the right
+                    .offset(x = coverX + (coverSize - discSize) / 2 + coverSize / 2 * discProgress)
                     .size(discSize)
                     .alpha(discProgress)
             )
@@ -430,7 +456,7 @@ private fun NowPlayingArtwork(
             },
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .offset(x = centeredCoverX * (1f - discProgress)),
+                .offset(x = coverX),
             label = "cover"
         ) { key ->
             ElwenCover(
@@ -510,7 +536,9 @@ private fun NowPlayingContentPreview() {
             onRepeatClick = {},
             onSeek = {},
             onAddToPlaylistClick = {},
-            onChangeCoverClick = {}
+            onChangeCoverClick = {},
+            onSleepClick = {},
+            onEqualizerClick = {},
         )
     }
 }

@@ -1,15 +1,22 @@
 package com.shinewhite.elwen.ui.components
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import com.shinewhite.elwen.ui.theme.ElwenTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -21,14 +28,18 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.shinewhite.elwen.ui.screens.home.SongCover
 import com.shinewhite.elwen.ui.screens.player.PlayerUiState
+import com.shinewhite.elwen.ui.screens.player.SpinningDisc
+import com.shinewhite.elwen.ui.theme.ElwenDimens
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.rememberHazeState
 
@@ -52,11 +63,7 @@ fun MiniPlayer(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        SongCover(
-            gradientColors = coverGradientFor(state.songId ?: 0L),
-            coverPath = state.coverPath,
-            size = 48.dp
-        )
+        MiniPlayerArtwork(state)
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -100,6 +107,43 @@ fun MiniPlayer(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun MiniPlayerArtwork(state: PlayerUiState) {
+    val coverSize = 48.dp
+    val discSize = coverSize * ElwenDimens.discRatio
+    val discProgress by animateFloatAsState(
+        targetValue = if (state.playlistId != null) 1f else 0f,
+        animationSpec = tween(500, easing = FastOutSlowInEasing),
+        label = "mini disc"
+    )
+
+    // The box grows by half of the disc, so the text moves aside when the disc appears
+    Box(
+        modifier = Modifier
+            .width(coverSize + discSize / 2 * discProgress)
+            .height(coverSize)
+    ) {
+        if (discProgress > 0f) {
+            SpinningDisc(
+                coverPath = state.playlistCoverPath,
+                gradientColors = coverGradientFor((state.playlistId ?: 0L) + 1),
+                isSpinning = state.isPlaying,
+                iconSize = 18.dp,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .offset(x = (coverSize - discSize) / 2 + coverSize / 2 * discProgress)
+                    .size(discSize)
+                    .alpha(discProgress)
+            )
+        }
+        SongCover(
+            gradientColors = coverGradientFor(state.songId ?: 0L),
+            coverPath = state.coverPath,
+            size = coverSize
+        )
     }
 }
 
