@@ -54,6 +54,13 @@ class PlaylistDetailViewmodel @Inject constructor(
 
     private val error = MutableStateFlow<String?>(null)
 
+    private val sortOrder = MutableStateFlow(PlaylistSortOrder.Added)
+
+    private val sortedSongs = combine(
+        playlistRepository.observePlaylistSongs(playlistId),
+        sortOrder
+    ) { songs, order -> order to order.sort(songs) }
+
     init {
         loadData()
     }
@@ -62,11 +69,11 @@ class PlaylistDetailViewmodel @Inject constructor(
         viewModelScope.launch {
             combine(
                 playlistRepository.observePlaylist(playlistId),
-                playlistRepository.observePlaylistSongs(playlistId),
+                sortedSongs,
                 playerController.state,
                 error,
                 themeFlow
-            ) { playlist, songs, player, errorMessage, theme ->
+            ) { playlist, (order, songs), player, errorMessage, theme ->
                 songEntities = songs
                 if (playlist == null) {
                     PlaylistDetailUiState.Loading
@@ -86,7 +93,8 @@ class PlaylistDetailViewmodel @Inject constructor(
                         theme = theme,
                         isPlaying = player.isPlaying,
                         discSongId = playingSong?.id,
-                        discCoverPath = playingSong?.let { it.coverPath ?: it.artworkPath }
+                        discCoverPath = playingSong?.let { it.coverPath ?: it.artworkPath },
+                        sortOrder = order
                     )
                 }
             }
@@ -143,5 +151,9 @@ class PlaylistDetailViewmodel @Inject constructor(
             playlistRepository.removeSong(playlistId, song.id)
                 .onFailure { error.value = it.message ?: "Could not remove the song" }
         }
+    }
+
+    fun onSortOrderSelected(order: PlaylistSortOrder) {
+        sortOrder.value = order
     }
 }

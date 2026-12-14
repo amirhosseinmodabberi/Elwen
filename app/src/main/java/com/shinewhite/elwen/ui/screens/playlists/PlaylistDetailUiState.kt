@@ -15,7 +15,8 @@ sealed interface PlaylistDetailUiState {
         val theme: CoverTheme,
         val isPlaying: Boolean,
         val discSongId: Long?,
-        val discCoverPath: String?
+        val discCoverPath: String?,
+        val sortOrder: PlaylistSortOrder
     ) : PlaylistDetailUiState
 
     data class Error(val message: String) : PlaylistDetailUiState
