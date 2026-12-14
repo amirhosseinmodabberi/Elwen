@@ -48,6 +48,7 @@ import com.shinewhite.elwen.ui.theme.ElwenTheme
 fun HomeScreen(
     onSearchClick: () -> Unit,
     onSeeAllClick: () -> Unit,
+    onOpenNowPlaying: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeScreenViewmodel = hiltViewModel()
 ) {
@@ -105,6 +106,8 @@ fun HomeScreen(
                 allSongs = state.allSongs,
                 currentSongId = state.currentSongId,
                 isPlaying = state.isPlaying,
+                onSongOpen = viewModel::onSongOpen,
+                onOpenNowPlaying = onOpenNowPlaying,
                 onSongClick = viewModel::onSongClick,
                 onFavoriteClick = viewModel::onFavoriteClick,
                 onSearchClick = onSearchClick,
@@ -134,6 +137,8 @@ private fun HomeContent(
     allSongs: List<Song>,
     currentSongId: Long?,
     isPlaying: Boolean,
+    onSongOpen: (Song) -> Unit,
+    onOpenNowPlaying: () -> Unit,
     onSongClick: (Song) -> Unit,
     onFavoriteClick: (Song) -> Unit,
     onSearchClick: () -> Unit,
@@ -177,6 +182,7 @@ private fun HomeContent(
                             song = song,
                             gradientColors = recentCardGradientFor(index),
                             isPlaying = isPlaying && song.id == currentSongId,
+                            onClick = { onSongOpen(song); onOpenNowPlaying() },
                             onPlayClick = { onSongClick(song) },
                             onFavoriteClick = { onFavoriteClick(song) },
                             onRemoveFromRecent = { onRemoveFromRecent(song) }
@@ -236,6 +242,8 @@ private fun HomeScreenPreview() {
             currentSongId = 2,
             onFavoriteClick = {},
             isPlaying = true,
+            onSongOpen = {},
+            onOpenNowPlaying = {},
             onSongClick = {},
             sortOrder = SongSortOrder.Title,
             onSortOrderSelected = {},

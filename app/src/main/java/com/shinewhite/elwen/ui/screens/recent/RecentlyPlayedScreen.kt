@@ -41,6 +41,7 @@ import com.shinewhite.elwen.ui.theme.ElwenTheme
 @Composable
 fun RecentlyPlayedScreen(
     onBackClick: () -> Unit,
+    onOpenNowPlaying: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: RecentlyPlayedScreenViewmodel = hiltViewModel()
 ) {
@@ -69,6 +70,8 @@ fun RecentlyPlayedScreen(
             onSongClick = viewModel::onSongClick,
             onFavoriteClick = viewModel::onFavoriteClick,
             onRemoveFromRecent = viewModel::onRemoveFromRecent,
+            onSongOpen = viewModel::onSongOpen,
+            onOpenNowPlaying = onOpenNowPlaying,
             modifier = modifier
         )
     }
@@ -81,6 +84,8 @@ private fun RecentlyPlayedContent(
     isPlaying: Boolean,
     onBackClick: () -> Unit,
     onSongClick: (Song) -> Unit,
+    onOpenNowPlaying: () -> Unit,
+    onSongOpen: (Song) -> Unit,
     onFavoriteClick: (Song) -> Unit,
     onRemoveFromRecent: (Song) -> Unit,
     modifier: Modifier = Modifier
@@ -140,6 +145,7 @@ private fun RecentlyPlayedContent(
                     onPlayClick = { onSongClick(song) },
                     onRemoveFromRecent = { onRemoveFromRecent(song) },
                     onFavoriteClick = { onFavoriteClick(song) },
+                    onClick = { onSongOpen(song); onOpenNowPlaying() },
                     modifier = Modifier.animateItem()
                 )
             }
@@ -195,6 +201,8 @@ private fun RecentlyPlayedContentPreview() {
             isPlaying = true,
             onBackClick = {},
             onSongClick = {},
+            onSongOpen = {},
+            onOpenNowPlaying = {},
             onFavoriteClick = {},
             onRemoveFromRecent = {}
         )
@@ -211,6 +219,8 @@ private fun RecentlyPlayedEmptyPreview() {
             isPlaying = false,
             onBackClick = {},
             onSongClick = {},
+            onSongOpen = {},
+            onOpenNowPlaying = {},
             onFavoriteClick = {},
             onRemoveFromRecent = {}
         )
