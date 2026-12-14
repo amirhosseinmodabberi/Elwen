@@ -1,6 +1,6 @@
 package com.shinewhite.elwen.ui.screens.home
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,12 +20,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.shinewhite.elwen.ui.components.ElwenCover
+import com.shinewhite.elwen.ui.components.LocalSongActions
 import com.shinewhite.elwen.ui.components.SongContextAction
 import com.shinewhite.elwen.ui.components.SongOptionsButton
 import com.shinewhite.elwen.ui.components.glass
@@ -49,12 +52,20 @@ fun SongRow(
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(ElwenDimens.songRowCorner)
     val rowBackground = if (isPlaying) Modifier.glass(shape) else Modifier.clip(shape)
+    val actions = LocalSongActions.current
+    val haptic = LocalHapticFeedback.current
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .then(rowBackground)
-            .clickable(onClick = onClick)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    actions.onSelect(song)
+                }
+            )
             .padding(start = 10.dp, top = 10.dp, end = 4.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
