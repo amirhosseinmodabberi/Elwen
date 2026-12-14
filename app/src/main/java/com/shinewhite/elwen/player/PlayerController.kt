@@ -92,6 +92,16 @@ class PlayerController @Inject constructor(
         }
     }
 
+    // Inserts the song right after the current one, so playback continues from it afterwards
+    fun playNext(song: SongEntity) {
+        val player = controller ?: return
+        if (player.mediaItemCount == 0) {
+            play(listOf(song), 0)
+            return
+        }
+        player.addMediaItem(player.currentMediaItemIndex + 1, song.toMediaItem())
+    }
+
     fun skipToNext() {
         controller?.seekToNext()
     }

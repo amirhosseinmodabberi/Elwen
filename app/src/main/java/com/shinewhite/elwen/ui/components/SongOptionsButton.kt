@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.QueuePlayNext
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +59,14 @@ fun SongOptionsButton(
                 onClick = {
                     expanded = false
                     actions.onAddToPlaylist(song)
+                }
+            )
+            ElwenMenuItem(
+                text = "Play next",
+                icon = Icons.Rounded.QueuePlayNext,
+                onClick = {
+                    expanded = false
+                    actions.onPlayNext(song)
                 }
             )
             if (contextAction != null) {

@@ -20,21 +20,29 @@ class SongActionsViewmodel @Inject constructor(
     private val playerController: PlayerController
 ) : ViewModel() {
 
-    private var pendingDeleteId: Long? = null
+    private var pendingDeleteIds: List<Long> = emptyList()
 
-    // Android asks the user once more before it deletes a file this app does not own
-    fun createDeleteRequest(songId: Long): Result<IntentSender> = runCatching {
-        val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, songId)
-        val sender = MediaStore.createDeleteRequest(context.contentResolver, listOf(uri)).intentSender
-        pendingDeleteId = songId
+    // Android asks the user once more before it deletes files this app does not own
+    fun createDeleteRequest(songIds: List<Long>): Result<IntentSender> = runCatching {
+        val uris = songIds.map {
+            ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, it)
+        }
+        val sender = MediaStore.createDeleteRequest(context.contentResolver, uris).intentSender
+        pendingDeleteIds = songIds
         sender
     }
 
     fun onDeleteResult(deleted: Boolean) {
-        val songId = pendingDeleteId ?: return
-        pendingDeleteId = null
-        if (!deleted) return
-        playerController.removeFromQueue(songId)
-        viewModelScope.launch { songRepository.removeSongRecord(songId) }
+        val ids = pendingDeleteIds
+        pendingDeleteIds = emptyList()
+        if (!deleted || ids.isEmpty()) return
+        ids.forEach { playerController.removeFromQueue(it) }
+        viewModelScope.launch { songRepository.removeSongRecords(ids) }
+    }
+
+    fun playNext(songId: Long) {
+        viewModelScope.launch {
+            songRepository.getSong(songId)?.let { playerController.playNext(it) }
+        }
     }
 }
