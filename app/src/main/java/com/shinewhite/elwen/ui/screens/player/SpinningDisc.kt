@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -22,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import com.shinewhite.elwen.ui.components.ElwenCover
 import com.shinewhite.elwen.ui.components.coverGradientFor
 import com.shinewhite.elwen.ui.theme.ElwenTheme
-import com.shinewhite.elwen.ui.theme.Green950
 
 private const val SPIN_DURATION_MS = 9_000
 
@@ -59,6 +59,9 @@ fun SpinningDisc(
             iconSize = iconSize,
             modifier = Modifier.fillMaxSize()
         )
+
+        val holeColor = MaterialTheme.colorScheme.background
+
         Canvas(modifier = Modifier.fillMaxSize()) {
             val radius = size.minDimension / 2f
             listOf(0.93f, 0.82f, 0.71f, 0.6f, 0.49f).forEach { fraction ->
@@ -74,7 +77,7 @@ fun SpinningDisc(
                 style = Stroke(3.dp.toPx())
             )
             drawCircle(color = Color.Black.copy(alpha = 0.28f), radius = radius * 0.24f)
-            drawCircle(color = Green950, radius = radius * 0.1f)
+            drawCircle(color = holeColor, radius = radius * 0.1f)
             drawCircle(
                 color = Color.White.copy(alpha = 0.45f),
                 radius = radius * 0.1f,

@@ -12,6 +12,7 @@ import com.shinewhite.elwen.ui.components.coverGradientFor
 import com.shinewhite.elwen.ui.screens.home.Song
 import com.shinewhite.elwen.ui.screens.home.toSong
 import com.shinewhite.elwen.ui.screens.navigation.ElwenDestination
+import com.shinewhite.elwen.ui.theme.ElwenPaletteState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,7 +44,13 @@ class PlaylistDetailViewmodel @Inject constructor(
     private val themeFlow = playlistRepository.observePlaylist(playlistId)
         .map { it?.coverPath }
         .distinctUntilChanged()
-        .map { path -> themeExtractor.themeFor(path, coverGradientFor(playlistId + 1)) }
+        .map { path ->
+            themeExtractor.themeFor(
+                path,
+                coverGradientFor(playlistId + 1),
+                ElwenPaletteState.current.isDark
+            )
+        }
 
     private val error = MutableStateFlow<String?>(null)
 

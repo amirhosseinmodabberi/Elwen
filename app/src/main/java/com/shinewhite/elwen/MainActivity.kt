@@ -6,25 +6,40 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shinewhite.elwen.preferences.ThemeRepository
 import com.shinewhite.elwen.ui.ElwenApp
 import com.shinewhite.elwen.ui.theme.ElwenTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
+    @Inject
+    lateinit var themeRepository: ThemeRepository
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
-        )
-
+        applySystemBars(themeRepository.palette.value.isDark)
         setContent {
-            ElwenTheme {
-                ElwenApp()
+            val palette by themeRepository.palette.collectAsStateWithLifecycle()
+            DisposableEffect(palette.isDark) {
+                applySystemBars(palette.isDark)
+                onDispose {}
             }
+            ElwenTheme(palette) { ElwenApp() }
         }
+    }
+
+    private fun applySystemBars(isDark: Boolean) {
+        val style = if (isDark) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 }

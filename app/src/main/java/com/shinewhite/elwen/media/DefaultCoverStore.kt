@@ -11,10 +11,9 @@ import android.net.Uri
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.PathParser
-import com.shinewhite.elwen.ui.components.coverGradientAt
 import com.shinewhite.elwen.ui.components.coverGradientIndexFor
-import com.shinewhite.elwen.ui.theme.Green100
-import com.shinewhite.elwen.ui.theme.Green800
+import com.shinewhite.elwen.ui.theme.ElwenPalette
+import com.shinewhite.elwen.ui.theme.ElwenPaletteState
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
@@ -28,15 +27,16 @@ class DefaultCoverStore @Inject constructor(
 ) {
 
     fun uriFor(songId: Long): Uri {
+        val palette = ElwenPaletteState.current
         val index = coverGradientIndexFor(songId)
         val directory = File(context.filesDir, DIRECTORY).apply { mkdirs() }
-        val file = File(directory, "default_$index.png")
-        if (!file.exists()) render(index, file)
+        val file = File(directory, "default_${palette.id}_$index.png")
+        if (!file.exists()) render(palette, index, file)
         return Uri.fromFile(file)
     }
 
-    private fun render(index: Int, file: File) {
-        val colors = coverGradientAt(index)
+    private fun render(palette: ElwenPalette, index: Int, file: File) {
+        val colors = palette.coverGradients[index]
         val size = SIZE_PX.toFloat()
         val bitmap = Bitmap.createBitmap(SIZE_PX, SIZE_PX, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -57,7 +57,11 @@ class DefaultCoverStore @Inject constructor(
             postTranslate(offset, offset)
         })
         paint.shader = null
-        paint.color = if (colors.last().luminance() > 0.5f) Green800.toArgb() else Green100.toArgb()
+        paint.color = if (colors.last().luminance() > 0.5f) {
+            palette.iconOnLight.toArgb()
+        } else {
+            palette.iconOnDark.toArgb()
+        }
         canvas.drawPath(note, paint)
 
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }

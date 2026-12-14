@@ -16,18 +16,23 @@ class CoverThemeExtractor @Inject constructor() {
     private val cache = LruCache<String, CoverTheme>(CACHE_SIZE)
 
     // Without an image the theme comes from the default gradient of the cover
-    suspend fun themeFor(coverPath: String?, fallbackGradient: List<Color>): CoverTheme =
-        withContext(Dispatchers.Default) {
-            val fallback = CoverTheme.fromColors(fallbackGradient.last(), fallbackGradient.first())
-            if (coverPath == null) return@withContext fallback
-            cache.get(coverPath)?.let { return@withContext it }
-            val bitmap = decodeSmall(coverPath) ?: return@withContext fallback
-            val theme = runCatching { themeFromBitmap(bitmap) }.getOrNull() ?: fallback
-            cache.put(coverPath, theme)
-            theme
-        }
+    suspend fun themeFor(
+        coverPath: String?,
+        fallbackGradient: List<Color>,
+        dark: Boolean = true
+    ): CoverTheme = withContext(Dispatchers.Default) {
+        val fallback =
+            CoverTheme.fromColors(fallbackGradient.last(), fallbackGradient.first(), dark)
+        if (coverPath == null) return@withContext fallback
+        val cacheKey = "$coverPath|$dark"
+        cache.get(cacheKey)?.let { return@withContext it }
+        val bitmap = decodeSmall(coverPath) ?: return@withContext fallback
+        val theme = runCatching { themeFromBitmap(bitmap, dark) }.getOrNull() ?: fallback
+        cache.put(cacheKey, theme)
+        theme
+    }
 
-    private fun themeFromBitmap(bitmap: Bitmap): CoverTheme? {
+    private fun themeFromBitmap(bitmap: Bitmap, dark: Boolean): CoverTheme? {
         val palette = Palette.from(bitmap).maximumColorCount(PALETTE_COLORS).generate()
         val first = palette.vibrantSwatch ?: palette.dominantSwatch ?: return null
         val swatches = listOfNotNull(
@@ -41,7 +46,7 @@ class CoverThemeExtractor @Inject constructor() {
         )
         // The second color is the one most different from the first, for a two-tone glow
         val second = swatches.maxByOrNull { colorDistance(it.rgb, first.rgb) } ?: first
-        return CoverTheme.fromColors(Color(first.rgb), Color(second.rgb))
+        return CoverTheme.fromColors(Color(first.rgb), Color(second.rgb), dark)
     }
 
     private fun colorDistance(a: Int, b: Int): Int {

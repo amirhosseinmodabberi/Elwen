@@ -105,7 +105,7 @@ fun ElwenNavHost(
                 onSearchClick = openSearch
             )
         }
-        composable(ElwenDestination.Settings.route) { SettingsScreen() }
+        composable(ElwenDestination.Settings.route) { SettingsScreen(onSearchClick = openSearch) }
         composable(
             route = ElwenDestination.PlaylistDetail.route,
             arguments = listOf(

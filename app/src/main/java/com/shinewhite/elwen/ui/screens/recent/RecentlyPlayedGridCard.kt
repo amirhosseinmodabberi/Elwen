@@ -42,7 +42,6 @@ import com.shinewhite.elwen.ui.components.recentCardGradientFor
 import com.shinewhite.elwen.ui.screens.home.Song
 import com.shinewhite.elwen.ui.theme.ElwenDimens
 import com.shinewhite.elwen.ui.theme.ElwenTheme
-import com.shinewhite.elwen.ui.theme.Green950
 import java.io.File
 
 @Composable
@@ -81,9 +80,9 @@ fun RecentlyPlayedGridCard(
                     .background(
                         Brush.verticalGradient(
                             listOf(
-                                Green950.copy(alpha = 0.7f),
-                                Green950.copy(alpha = 0.35f),
-                                Green950.copy(alpha = 0.6f)
+                                colors.background.copy(alpha = 0.7f),
+                                colors.background.copy(alpha = 0.35f),
+                                colors.background.copy(alpha = 0.6f)
                             )
                         )
                     )

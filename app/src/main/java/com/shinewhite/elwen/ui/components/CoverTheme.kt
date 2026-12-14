@@ -12,8 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
-import com.shinewhite.elwen.ui.theme.Green300
-import com.shinewhite.elwen.ui.theme.Green700
+import com.shinewhite.elwen.ui.theme.ElwenPaletteState
 
 data class CoverTheme(
     val base: Color,
@@ -23,16 +22,36 @@ data class CoverTheme(
     val accentB: Color
 ) {
     companion object {
-        val Default = fromColors(Green300, Green700)
+        val Default: CoverTheme
+            get() = ElwenPaletteState.current.let { fromColors(it.accent, it.container) }
 
-        // Builds a theme from the two main colors of a cover
-        fun fromColors(first: Color, second: Color): CoverTheme = CoverTheme(
-            base = adjust(lerp(first, second, 0.5f), saturationMax = 0.55f, lightness = 0.07f),
-            glowA = adjust(first, saturationMin = 0.35f, lightness = 0.38f),
-            glowB = adjust(second, saturationMin = 0.35f, lightness = 0.32f),
-            accentA = adjust(first, saturationMin = 0.4f, lightness = 0.62f),
-            accentB = adjust(second, saturationMin = 0.4f, lightness = 0.68f)
-        )
+        // Builds a theme from the two main colors of a cover; "dark" picks a dark or a light base
+        fun fromColors(first: Color, second: Color, dark: Boolean = true): CoverTheme =
+            if (dark) {
+                CoverTheme(
+                    base = adjust(
+                        lerp(first, second, 0.5f),
+                        saturationMax = 0.55f,
+                        lightness = 0.07f
+                    ),
+                    glowA = adjust(first, saturationMin = 0.35f, lightness = 0.38f),
+                    glowB = adjust(second, saturationMin = 0.35f, lightness = 0.32f),
+                    accentA = adjust(first, saturationMin = 0.4f, lightness = 0.62f),
+                    accentB = adjust(second, saturationMin = 0.4f, lightness = 0.68f)
+                )
+            } else {
+                CoverTheme(
+                    base = adjust(
+                        lerp(first, second, 0.5f),
+                        saturationMax = 0.35f,
+                        lightness = 0.95f
+                    ),
+                    glowA = adjust(first, saturationMin = 0.3f, lightness = 0.80f),
+                    glowB = adjust(second, saturationMin = 0.3f, lightness = 0.82f),
+                    accentA = adjust(first, saturationMin = 0.4f, lightness = 0.40f),
+                    accentB = adjust(second, saturationMin = 0.4f, lightness = 0.45f)
+                )
+            }
     }
 }
 
