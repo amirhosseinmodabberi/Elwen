@@ -70,4 +70,28 @@ class PlaylistRepository @Inject constructor(
         playlistDao.setCoverPath(playlistId, null)
         coverStorage.delete(oldPath)
     }
+
+    suspend fun addSongs(playlistId: Long, songIds: List<Long>): Result<Unit> = runCatching {
+        val now = System.currentTimeMillis()
+        database.withTransaction {
+            // Increasing times keep the order the songs were picked in
+            songIds.forEachIndexed { index, songId ->
+                playlistDao.addSong(PlaylistSongCrossRef(playlistId, songId, now + index))
+            }
+        }
+    }
+
+    suspend fun createPlaylistWithSongs(name: String, songIds: List<Long>): Result<Long> =
+        runCatching {
+            val trimmed = name.trim()
+            require(trimmed.isNotEmpty()) { "Playlist name cannot be empty" }
+            val now = System.currentTimeMillis()
+            database.withTransaction {
+                val id = playlistDao.insertPlaylist(PlaylistEntity(name = trimmed, createdAt = now))
+                songIds.forEachIndexed { index, songId ->
+                    playlistDao.addSong(PlaylistSongCrossRef(id, songId, now + index))
+                }
+                id
+            }
+        }
 }

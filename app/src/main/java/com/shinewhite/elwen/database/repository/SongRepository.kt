@@ -5,6 +5,7 @@ import androidx.room.withTransaction
 import com.shinewhite.elwen.database.ElwenDatabase
 import com.shinewhite.elwen.database.dao.SongDao
 import com.shinewhite.elwen.database.entity.SongEntity
+import com.shinewhite.elwen.database.model.CoverFiles
 import com.shinewhite.elwen.database.model.SongSortOrder
 import com.shinewhite.elwen.media.ArtworkExtractor
 import com.shinewhite.elwen.media.CoverStorage
@@ -36,16 +37,42 @@ class SongRepository @Inject constructor(
         runCatching { songDao.setFavorite(songId, isFavorite) }
 
     suspend fun setCover(songId: Long, source: Uri): Result<Unit> = runCatching {
-        val oldPath = songDao.getCoverPath(songId)
+        val old = songDao.getCoverFiles(songId)
         val newPath = coverStorage.saveCover(source, "song_$songId")
-        songDao.setCoverPath(songId, newPath)
-        coverStorage.delete(oldPath)
+        songDao.setCovers(songId, newPath, null)
+        deleteCoverFiles(old)
+    }
+
+    suspend fun setVideoCover(songId: Long, source: Uri): Result<Unit> = runCatching {
+        val old = songDao.getCoverFiles(songId)
+        val saved = coverStorage.saveVideoCover(source, "song_$songId")
+        songDao.setCovers(songId, saved.thumbnailPath, saved.videoPath)
+        deleteCoverFiles(old)
     }
 
     suspend fun removeCover(songId: Long): Result<Unit> = runCatching {
-        val oldPath = songDao.getCoverPath(songId)
-        songDao.setCoverPath(songId, null)
-        coverStorage.delete(oldPath)
+        val old = songDao.getCoverFiles(songId)
+        songDao.setCovers(songId, null, null)
+        deleteCoverFiles(old)
+    }
+
+    private fun deleteCoverFiles(files: CoverFiles?) {
+        coverStorage.delete(files?.coverPath)
+        coverStorage.delete(files?.coverVideoPath)
+    }
+
+    suspend fun setLyrics(songId: Long, lyrics: String?): Result<Unit> =
+        runCatching { songDao.setLyrics(songId, lyrics) }
+
+    suspend fun setFavorites(songIds: List<Long>, isFavorite: Boolean): Result<Unit> = runCatching {
+        // SQLite limits how many values one query can take
+        songIds.chunked(500).forEach { songDao.setFavorites(it, isFavorite) }
+    }
+
+    suspend fun getSong(songId: Long): SongEntity? = songDao.getSong(songId)
+
+    suspend fun removeSongRecords(songIds: List<Long>): Result<Unit> = runCatching {
+        songIds.forEach { removeSongRecord(it).getOrThrow() }
     }
 
     suspend fun markPlayed(songId: Long): Result<Unit> =
@@ -112,6 +139,7 @@ class SongRepository @Inject constructor(
         val song = songDao.getSong(songId)
         songDao.deleteByIds(listOf(songId))
         coverStorage.delete(song?.coverPath)
+        coverStorage.delete(song?.coverVideoPath)
         coverStorage.delete(song?.artworkPath)
     }
 }

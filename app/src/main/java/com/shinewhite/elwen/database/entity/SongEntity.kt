@@ -17,5 +17,7 @@ data class SongEntity(
     @ColumnInfo(defaultValue = "0") val dateAddedMs: Long = 0,
     @ColumnInfo(defaultValue = "0") val playCount: Int = 0,
     val artworkPath: String? = null,
-    @ColumnInfo(defaultValue = "0") val artworkChecked: Boolean = false
+    @ColumnInfo(defaultValue = "0") val artworkChecked: Boolean = false,
+    val coverVideoPath: String? = null,
+    val lyrics: String? = null
 )

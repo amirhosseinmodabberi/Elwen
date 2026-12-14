@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.shinewhite.elwen.database.entity.SongEntity
 import com.shinewhite.elwen.database.model.ArtworkTarget
+import com.shinewhite.elwen.database.model.CoverFiles
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -82,4 +83,16 @@ interface SongDao {
 
     @Query("UPDATE songs SET lastPlayedAt = NULL WHERE id = :songId")
     suspend fun clearLastPlayed(songId: Long)
+
+    @Query("SELECT coverPath, coverVideoPath FROM songs WHERE id = :songId")
+    suspend fun getCoverFiles(songId: Long): CoverFiles?
+
+    @Query("UPDATE songs SET coverPath = :coverPath, coverVideoPath = :coverVideoPath WHERE id = :songId")
+    suspend fun setCovers(songId: Long, coverPath: String?, coverVideoPath: String?)
+
+    @Query("UPDATE songs SET lyrics = :lyrics WHERE id = :songId")
+    suspend fun setLyrics(songId: Long, lyrics: String?)
+
+    @Query("UPDATE songs SET isFavorite = :isFavorite WHERE id IN (:songIds)")
+    suspend fun setFavorites(songIds: List<Long>, isFavorite: Boolean)
 }
