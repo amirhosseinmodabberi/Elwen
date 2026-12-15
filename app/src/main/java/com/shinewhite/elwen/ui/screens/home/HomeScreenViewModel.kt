@@ -102,4 +102,11 @@ class HomeScreenViewmodel @Inject constructor(
     fun onRemoveFromRecent(song: Song) {
         viewModelScope.launch { songRepository.removeFromRecent(song.id) }
     }
+
+    // Opens a song without toggling it, used when a card is tapped
+    fun onSongOpen(song: Song) {
+        if (song.id == playerController.state.value.currentSongId) return
+        val index = libraryEntities.indexOfFirst { it.id == song.id }
+        if (index >= 0) playerController.play(libraryEntities, index)
+    }
 }

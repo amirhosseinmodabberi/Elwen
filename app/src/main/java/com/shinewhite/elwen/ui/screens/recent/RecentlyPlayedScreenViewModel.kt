@@ -71,4 +71,10 @@ class RecentlyPlayedScreenViewmodel @Inject constructor(
                 .onFailure { _uiState.value = RecentlyPlayedUiState.Error(it.message ?: "Could not remove the song") }
         }
     }
+
+    fun onSongOpen(song: Song) {
+        if (song.id == playerController.state.value.currentSongId) return
+        val index = recentEntities.indexOfFirst { it.id == song.id }
+        if (index >= 0) playerController.play(recentEntities, index)
+    }
 }

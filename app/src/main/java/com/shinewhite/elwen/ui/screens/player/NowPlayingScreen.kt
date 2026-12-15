@@ -29,12 +29,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Image
@@ -56,6 +56,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,7 +69,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shinewhite.elwen.player.RepeatMode
@@ -88,7 +91,10 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 private enum class NowPlayingSheet { Playlist, Cover, Sleep, Equalizer }
-private data class CoverKey(val songId: Long?, val coverPath: String?)
+
+private enum class LyricsDialog { Prompt, Editor }
+
+private data class CoverKey(val songId: Long?, val coverPath: String?, val coverVideoPath: String?)
 
 private data class TitleKey(val songId: Long?, val title: String, val artist: String)
 
@@ -102,10 +108,13 @@ fun NowPlayingScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val extras by extrasViewModel.uiState.collectAsStateWithLifecycle()
     var activeSheet by remember { mutableStateOf<NowPlayingSheet?>(null) }
+    var lyricsDialog by remember { mutableStateOf<LyricsDialog?>(null) }
+    var showLyrics by rememberSaveable { mutableStateOf(false) }
 
     NowPlayingContent(
         state = state,
         extras = extras,
+        showLyrics = showLyrics && state.lyrics != null,
         onBackClick = onBackClick,
         onFavoriteClick = viewModel::onFavoriteClick,
         onPlayPauseClick = viewModel::onPlayPauseClick,
@@ -118,8 +127,38 @@ fun NowPlayingScreen(
         onChangeCoverClick = { activeSheet = NowPlayingSheet.Cover },
         onSleepClick = { activeSheet = NowPlayingSheet.Sleep },
         onEqualizerClick = { activeSheet = NowPlayingSheet.Equalizer },
-        modifier = modifier,
+        onCoverClick = {
+            if (state.lyrics == null) lyricsDialog = LyricsDialog.Prompt else showLyrics =
+                !showLyrics
+        },
+        onLyricsCardClick = { showLyrics = false },
+        onEditLyricsClick = { lyricsDialog = LyricsDialog.Editor },
+        modifier = modifier
     )
+
+    when (lyricsDialog) {
+        LyricsDialog.Prompt -> NoLyricsDialog(
+            onAddClick = { lyricsDialog = LyricsDialog.Editor },
+            onDismiss = { lyricsDialog = null }
+        )
+
+        LyricsDialog.Editor -> LyricsEditorDialog(
+            initialText = state.lyrics.orEmpty(),
+            hasExisting = state.lyrics != null,
+            onSave = {
+                viewModel.onLyricsSaved(it)
+                lyricsDialog = null
+            },
+            onRemove = {
+                viewModel.onLyricsSaved(null)
+                showLyrics = false
+                lyricsDialog = null
+            },
+            onDismiss = { lyricsDialog = null }
+        )
+
+        null -> Unit
+    }
 
     val songId = state.songId ?: return
     when (activeSheet) {
@@ -135,7 +174,8 @@ fun NowPlayingScreen(
             gradientColors = coverGradientFor(songId),
             onImagePicked = viewModel::onCoverPicked,
             onRemoveCover = viewModel::onCoverRemoved,
-            onDismiss = { activeSheet = null }
+            onDismiss = { activeSheet = null },
+            onVideoPicked = viewModel::onVideoCoverPicked
         )
 
         NowPlayingSheet.Sleep -> SleepTimerSheet(
@@ -147,7 +187,6 @@ fun NowPlayingScreen(
         )
 
         NowPlayingSheet.Equalizer -> EqualizerSheet(onDismiss = { activeSheet = null })
-
         null -> Unit
     }
 }
@@ -156,6 +195,7 @@ fun NowPlayingScreen(
 private fun NowPlayingContent(
     state: PlayerUiState,
     extras: NowPlayingExtras,
+    showLyrics: Boolean,
     onBackClick: () -> Unit,
     onFavoriteClick: () -> Unit,
     onPlayPauseClick: () -> Unit,
@@ -168,6 +208,9 @@ private fun NowPlayingContent(
     onChangeCoverClick: () -> Unit,
     onSleepClick: () -> Unit,
     onEqualizerClick: () -> Unit,
+    onCoverClick: () -> Unit,
+    onLyricsCardClick: () -> Unit,
+    onEditLyricsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val theme = rememberAnimatedCoverTheme(extras.theme)
@@ -185,10 +228,9 @@ private fun NowPlayingContent(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = ElwenDimens.screenPadding, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -223,54 +265,39 @@ private fun NowPlayingContent(
                 Spacer(Modifier.size(ElwenDimens.cardActionSize))
             }
 
-            NowPlayingArtwork(
-                songId = state.songId,
-                coverPath = state.coverPath,
-                isPlaying = state.isPlaying,
-                playlistId = extras.playlistId,
-                playlistCoverPath = extras.playlistCoverPath,
-                glowColor = theme.glowA
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            // The flexible middle: the cover view or the lyrics view
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
             ) {
-                AnimatedContent(
-                    targetState = TitleKey(state.songId, state.title, state.artist),
-                    contentKey = { it.songId },
-                    transitionSpec = {
-                        (fadeIn(tween(350)) + slideInHorizontally(tween(350)) { it / 5 }) togetherWith
-                                (fadeOut(tween(250)) + slideOutHorizontally(tween(250)) { -it / 5 })
-                    },
-                    modifier = Modifier.weight(1f),
-                    label = "song title"
-                ) { key ->
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = key.title,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = content,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                Crossfade(
+                    targetState = showLyrics,
+                    animationSpec = tween(350),
+                    label = "lyrics mode"
+                ) { lyricsMode ->
+                    if (lyricsMode && state.lyrics != null) {
+                        LyricsBody(
+                            state = state,
+                            lyrics = state.lyrics,
+                            content = content,
+                            contentVariant = contentVariant,
+                            onCardClick = onLyricsCardClick,
+                            onFavoriteClick = onFavoriteClick,
+                            onEditClick = onEditLyricsClick
                         )
-                        Text(
-                            text = key.artist,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = contentVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                    } else {
+                        CoverBody(
+                            state = state,
+                            extras = extras,
+                            glowColor = theme.glowA,
+                            content = content,
+                            contentVariant = contentVariant,
+                            onCoverClick = onCoverClick,
+                            onFavoriteClick = onFavoriteClick
                         )
                     }
                 }
-                GlassIconButton(
-                    icon = if (state.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                    contentDescription = "Favorite",
-                    onClick = onFavoriteClick,
-                    tint = content
-                )
             }
 
             Row(
@@ -406,13 +433,169 @@ private fun NowPlayingContent(
 }
 
 @Composable
+private fun CoverBody(
+    state: PlayerUiState,
+    extras: NowPlayingExtras,
+    glowColor: Color,
+    content: Color,
+    contentVariant: Color,
+    onCoverClick: () -> Unit,
+    onFavoriteClick: () -> Unit
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        // The cover shrinks on short screens so the title always fits below it
+        val coverMax = (maxHeight - 96.dp).coerceIn(120.dp, ElwenDimens.nowPlayingCoverSize)
+
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)
+        ) {
+            NowPlayingArtwork(
+                key = CoverKey(state.songId, state.coverPath, state.coverVideoPath),
+                isPlaying = state.isPlaying,
+                playlistId = extras.playlistId,
+                playlistCoverPath = extras.playlistCoverPath,
+                glowColor = glowColor,
+                maxCoverSize = coverMax,
+                onClick = onCoverClick
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                AnimatedContent(
+                    targetState = TitleKey(state.songId, state.title, state.artist),
+                    contentKey = { it.songId },
+                    transitionSpec = {
+                        (fadeIn(tween(350)) + slideInHorizontally(tween(350)) { it / 5 }) togetherWith
+                                (fadeOut(tween(250)) + slideOutHorizontally(tween(250)) { -it / 5 })
+                    },
+                    modifier = Modifier.weight(1f),
+                    label = "song title"
+                ) { key ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = key.title,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = content,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = key.artist,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = contentVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                GlassIconButton(
+                    icon = if (state.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    contentDescription = "Favorite",
+                    onClick = onFavoriteClick,
+                    tint = content
+                )
+            }
+        }
+    }
+}
+
+// The cover and the name become a compact card on top, the lyrics fill the middle
+@Composable
+private fun LyricsBody(
+    state: PlayerUiState,
+    lyrics: String,
+    content: Color,
+    contentVariant: Color,
+    onCardClick: () -> Unit,
+    onFavoriteClick: () -> Unit,
+    onEditClick: () -> Unit
+) {
+    val scrollState = remember(state.songId) { androidx.compose.foundation.ScrollState(0) }
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glass(RoundedCornerShape(24.dp), fillAlpha = 0.12f, tint = Color.White)
+                .clickable(onClick = onCardClick)
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ElwenCover(
+                coverPath = state.coverPath,
+                gradientColors = coverGradientFor(state.songId ?: 0L),
+                iconSize = 26.dp,
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(16.dp))
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = state.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = content,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = state.artist,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = contentVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            GlassIconButton(
+                icon = if (state.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                contentDescription = "Favorite",
+                onClick = onFavoriteClick,
+                size = 40.dp,
+                tint = content
+            )
+            GlassIconButton(
+                icon = Icons.Rounded.Edit,
+                contentDescription = "Edit lyrics",
+                onClick = onEditClick,
+                size = 40.dp,
+                tint = content
+            )
+        }
+        Text(
+            text = lyrics,
+            style = MaterialTheme.typography.titleLarge.copy(lineHeight = 34.sp),
+            color = content.copy(alpha = 0.92f),
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(scrollState)
+                .padding(vertical = 8.dp)
+        )
+    }
+}
+
+@Composable
 private fun NowPlayingArtwork(
-    songId: Long?,
-    coverPath: String?,
+    key: CoverKey,
     isPlaying: Boolean,
     playlistId: Long?,
     playlistCoverPath: String?,
     glowColor: Color,
+    maxCoverSize: Dp,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val coverShape = RoundedCornerShape(ElwenDimens.nowPlayingCoverCorner)
@@ -422,13 +605,18 @@ private fun NowPlayingArtwork(
         label = "disc progress"
     )
 
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val fullCoverSize = minOf(ElwenDimens.nowPlayingCoverSize, maxWidth)
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(maxCoverSize)
+    ) {
+        val fullCoverSize = minOf(maxCoverSize, maxWidth)
         // With the disc, the cover plus half of the disc fills the whole width
-        val shrunkCoverSize = maxWidth / (1f + ElwenDimens.discRatio / 2f)
+        val shrunkCoverSize = minOf(fullCoverSize, maxWidth / (1f + ElwenDimens.discRatio / 2f))
         val coverSize = fullCoverSize + (shrunkCoverSize - fullCoverSize) * discProgress
         val discSize = coverSize * ElwenDimens.discRatio
-        val coverX = (maxWidth - coverSize) / 2 * (1f - discProgress)
+        val groupWidth = coverSize * (1f + ElwenDimens.discRatio / 2f * discProgress)
+        val coverX = (maxWidth - groupWidth) / 2
 
         if (discProgress > 0f) {
             SpinningDisc(
@@ -437,15 +625,15 @@ private fun NowPlayingArtwork(
                 isSpinning = isPlaying,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    // Starts hidden under the cover and slides out to the right
-                    .offset(x = coverX + (coverSize - discSize) / 2 + coverSize / 2 * discProgress)
+                    // Starts hidden under the cover, ends with its center on the cover's edge
+                    .offset(x = coverX + coverSize / 2 - discSize / 2 + coverSize / 2 * discProgress)
                     .size(discSize)
                     .alpha(discProgress)
             )
         }
 
         AnimatedContent(
-            targetState = CoverKey(songId, coverPath),
+            targetState = key,
             contentKey = { it.songId },
             transitionSpec = {
                 (fadeIn(tween(400)) + scaleIn(
@@ -458,11 +646,8 @@ private fun NowPlayingArtwork(
                 .align(Alignment.CenterStart)
                 .offset(x = coverX),
             label = "cover"
-        ) { key ->
-            ElwenCover(
-                coverPath = key.coverPath,
-                gradientColors = coverGradientFor(key.songId ?: 0L),
-                iconSize = 120.dp,
+        ) { coverKey ->
+            Box(
                 modifier = Modifier
                     .size(coverSize)
                     .shadow(
@@ -472,7 +657,23 @@ private fun NowPlayingArtwork(
                         spotColor = glowColor.copy(alpha = 0.6f)
                     )
                     .clip(coverShape)
-            )
+                    .clickable(onClick = onClick)
+            ) {
+                ElwenCover(
+                    coverPath = coverKey.coverPath,
+                    gradientColors = coverGradientFor(coverKey.songId ?: 0L),
+                    iconSize = 120.dp,
+                    modifier = Modifier.fillMaxSize()
+                )
+                // The still frame above stays visible until the first video frame is drawn
+                if (coverKey.coverVideoPath != null) {
+                    CoverVideo(
+                        videoPath = coverKey.coverVideoPath,
+                        isPlaying = isPlaying,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
         }
     }
 }
@@ -520,13 +721,15 @@ private fun NowPlayingContentPreview() {
                 positionMs = 88_000,
                 durationMs = 222_000,
                 shuffleEnabled = true,
-                repeatMode = RepeatMode.All
+                repeatMode = RepeatMode.All,
+                lyrics = "First line of the lyrics\nSecond line of the lyrics"
             ),
             extras = NowPlayingExtras(
                 waveform = previewWaveform,
                 playlistId = 1,
                 playlistName = "Chill Vibes"
             ),
+            showLyrics = false,
             onBackClick = {},
             onFavoriteClick = {},
             onPlayPauseClick = {},
@@ -539,6 +742,9 @@ private fun NowPlayingContentPreview() {
             onChangeCoverClick = {},
             onSleepClick = {},
             onEqualizerClick = {},
+            onCoverClick = {},
+            onLyricsCardClick = {},
+            onEditLyricsClick = {}
         )
     }
 }

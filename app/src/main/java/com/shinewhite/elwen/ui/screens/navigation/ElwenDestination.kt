@@ -2,6 +2,7 @@ package com.shinewhite.elwen.ui.screens.navigation
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
@@ -39,4 +40,16 @@ sealed class ElwenDestination(
 
     data object RecentlyPlayed :
         ElwenDestination("recently_played", "Recently Played", Icons.Rounded.History)
+
+    data object Selection : ElwenDestination(
+        "selection?songId={songId}&playlistId={playlistId}",
+        "Select",
+        Icons.Rounded.Check
+    ) {
+        const val ARG_SONG_ID = "songId"
+        const val ARG_PLAYLIST_ID = "playlistId"
+
+        fun createRoute(songId: Long? = null, playlistId: Long? = null) =
+            "selection?songId=${songId ?: -1}&playlistId=${playlistId ?: -1}"
+    }
 }

@@ -25,12 +25,14 @@ import com.shinewhite.elwen.ui.screens.playlists.PlaylistDetailScreen
 import com.shinewhite.elwen.ui.screens.playlists.PlaylistsScreen
 import com.shinewhite.elwen.ui.screens.recent.RecentlyPlayedScreen
 import com.shinewhite.elwen.ui.screens.search.SearchScreen
+import com.shinewhite.elwen.ui.screens.selection.SelectionScreen
 import com.shinewhite.elwen.ui.screens.settings.SettingsScreen
 
 private val detailRoutes = setOf(
     ElwenDestination.PlaylistDetail.route,
     ElwenDestination.RecentlyPlayed.route,
-    ElwenDestination.Search.route
+    ElwenDestination.Search.route,
+    ElwenDestination.Selection.route
 )
 
 private fun NavBackStackEntry.isNowPlaying() =
@@ -45,6 +47,9 @@ fun ElwenNavHost(
 ) {
     val openSearch: () -> Unit = {
         navController.navigate(ElwenDestination.Search.route) { launchSingleTop = true }
+    }
+    val openNowPlaying: () -> Unit = {
+        navController.navigate(ElwenDestination.NowPlaying.route) { launchSingleTop = true }
     }
 
     NavHost(
@@ -93,7 +98,8 @@ fun ElwenNavHost(
                 onSearchClick = openSearch,
                 onSeeAllClick = {
                     navController.navigate(ElwenDestination.RecentlyPlayed.route) { launchSingleTop = true }
-                }
+                },
+                onOpenNowPlaying = openNowPlaying
             )
         }
         composable(ElwenDestination.Favorites.route) { FavoritesScreen(onSearchClick = openSearch) }
@@ -112,13 +118,43 @@ fun ElwenNavHost(
                 navArgument(ElwenDestination.PlaylistDetail.ARG_PLAYLIST_ID) { type = NavType.LongType }
             )
         ) {
-            PlaylistDetailScreen(onBackClick = { navController.popBackStack() })
+            PlaylistDetailScreen(
+                onBackClick = { navController.popBackStack() },
+                onAddSongsClick = { playlistId ->
+                    navController.navigate(ElwenDestination.Selection.createRoute(playlistId = playlistId))
+                }
+            )
         }
         composable(ElwenDestination.Search.route) {
             SearchScreen(onBackClick = { navController.popBackStack() })
         }
         composable(ElwenDestination.RecentlyPlayed.route) {
-            RecentlyPlayedScreen(onBackClick = { navController.popBackStack() })
+            RecentlyPlayedScreen(
+                onBackClick = { navController.popBackStack() },
+                onOpenNowPlaying = openNowPlaying
+            )
+        }
+        composable(
+            route = ElwenDestination.Selection.route,
+            arguments = listOf(
+                navArgument(ElwenDestination.Selection.ARG_SONG_ID) {
+                    type = NavType.LongType
+                    defaultValue = -1L
+                },
+                navArgument(ElwenDestination.Selection.ARG_PLAYLIST_ID) {
+                    type = NavType.LongType
+                    defaultValue = -1L
+                }
+            )
+        ) {
+            SelectionScreen(
+                onBackClick = { navController.popBackStack() },
+                onPlaylistOpened = { playlistId ->
+                    navController.navigate(ElwenDestination.PlaylistDetail.createRoute(playlistId)) {
+                        popUpTo(ElwenDestination.Selection.route) { inclusive = true }
+                    }
+                }
+            )
         }
         composable(ElwenDestination.NowPlaying.route) {
             NowPlayingScreen(onBackClick = { navController.popBackStack() })

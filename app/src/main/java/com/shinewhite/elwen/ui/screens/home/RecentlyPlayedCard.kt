@@ -2,6 +2,7 @@ package com.shinewhite.elwen.ui.screens.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +50,7 @@ fun RecentlyPlayedCard(
     song: Song,
     gradientColors: List<Color>,
     isPlaying: Boolean,
+    onClick: () -> Unit,
     onPlayClick: () -> Unit,
     onFavoriteClick: () -> Unit,
     onRemoveFromRecent: () -> Unit,
@@ -63,6 +65,7 @@ fun RecentlyPlayedCard(
             .clip(shape)
             .background(Brush.verticalGradient(gradientColors))
             .border(1.dp, colors.onBackground.copy(alpha = 0.12f), shape)
+            .clickable(onClick = onClick)
     ) {
         if (song.coverPath != null) {
             AsyncImage(
@@ -180,6 +183,7 @@ private fun RecentlyPlayedCardPreview() {
             song = Song(1, "Midnight Drive", "Lunar Echo", "3:42", true),
             gradientColors = listOf(Green800, Green700),
             isPlaying = false,
+            onClick = {},
             onPlayClick = {},
             onFavoriteClick = {},
             onRemoveFromRecent = {}

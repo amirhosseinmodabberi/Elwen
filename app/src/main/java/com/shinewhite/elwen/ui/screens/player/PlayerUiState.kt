@@ -17,7 +17,9 @@ data class PlayerUiState(
     val errorMessage: String? = null,
     val playlistId: Long? = null,
     val playlistCoverPath: String? = null,
-    val sleepRemainingMs: Long? = null
+    val sleepRemainingMs: Long? = null,
+    val coverVideoPath: String? = null,
+    val lyrics: String? = null
 ) {
     val progress: Float
         get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f

@@ -66,6 +66,8 @@ fun ElwenApp(
     val hazeState = rememberHazeState()
     val playerState by playerViewModel.uiState.collectAsStateWithLifecycle()
     val showBars = currentRoute != ElwenDestination.NowPlaying.route &&
+            currentRoute != ElwenDestination.Search.route &&
+            currentRoute != ElwenDestination.Selection.route
             currentRoute != ElwenDestination.Search.route
     val selectedRoute = when (currentRoute) {
         ElwenDestination.PlaylistDetail.route -> ElwenDestination.Playlists.route
@@ -78,6 +80,15 @@ fun ElwenApp(
     val songActions = remember {
         SongActions(
             onAddToPlaylist = { playlistSong = it },
+            onPlayNext = { song ->
+                actionsViewModel.playNext(song.id)
+                Toast.makeText(context, "\"${song.title}\" will play next", Toast.LENGTH_SHORT).show()
+            },
+            onSelect = { song ->
+                navController.navigate(ElwenDestination.Selection.createRoute(songId = song.id)) {
+                    launchSingleTop = true
+                }
+            },
             onDelete = { deleteSong = it }
         )
     }
@@ -171,7 +182,7 @@ fun ElwenApp(
                 TextButton(
                     onClick = {
                         deleteSong = null
-                        actionsViewModel.createDeleteRequest(song.id)
+                        actionsViewModel.createDeleteRequest(listOf(song.id))
                             .onSuccess {
                                 deleteLauncher.launch(
                                     IntentSenderRequest.Builder(it).build()

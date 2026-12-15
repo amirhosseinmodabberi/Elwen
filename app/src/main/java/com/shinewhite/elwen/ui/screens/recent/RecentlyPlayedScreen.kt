@@ -41,6 +41,7 @@ import com.shinewhite.elwen.ui.theme.ElwenTheme
 @Composable
 fun RecentlyPlayedScreen(
     onBackClick: () -> Unit,
+    onOpenNowPlaying: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: RecentlyPlayedScreenViewmodel = hiltViewModel()
 ) {
@@ -69,6 +70,8 @@ fun RecentlyPlayedScreen(
             onSongClick = viewModel::onSongClick,
             onFavoriteClick = viewModel::onFavoriteClick,
             onRemoveFromRecent = viewModel::onRemoveFromRecent,
+            onSongOpen = viewModel::onSongOpen,
+            onOpenNowPlaying = onOpenNowPlaying,
             modifier = modifier
         )
     }
@@ -83,6 +86,8 @@ private fun RecentlyPlayedContent(
     onSongClick: (Song) -> Unit,
     onFavoriteClick: (Song) -> Unit,
     onRemoveFromRecent: (Song) -> Unit,
+    onSongOpen: (Song) -> Unit,
+    onOpenNowPlaying: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -137,6 +142,7 @@ private fun RecentlyPlayedContent(
                     gradientColors = recentCardGradientFor(index),
                     isCurrent = song.id == currentSongId,
                     isPlaying = isPlaying,
+                    onClick = { onSongOpen(song); onOpenNowPlaying() },
                     onPlayClick = { onSongClick(song) },
                     onRemoveFromRecent = { onRemoveFromRecent(song) },
                     onFavoriteClick = { onFavoriteClick(song) },
@@ -193,6 +199,8 @@ private fun RecentlyPlayedContentPreview() {
             songs = previewSongs,
             currentSongId = 1,
             isPlaying = true,
+            onOpenNowPlaying = {},
+            onSongOpen = {},
             onBackClick = {},
             onSongClick = {},
             onFavoriteClick = {},
@@ -209,6 +217,8 @@ private fun RecentlyPlayedEmptyPreview() {
             songs = emptyList(),
             currentSongId = null,
             isPlaying = false,
+            onSongOpen = {},
+            onOpenNowPlaying = {},
             onBackClick = {},
             onSongClick = {},
             onFavoriteClick = {},

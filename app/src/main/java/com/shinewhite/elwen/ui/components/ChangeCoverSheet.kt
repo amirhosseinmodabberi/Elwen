@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,13 +32,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.shinewhite.elwen.ui.theme.ElwenTheme
-import com.shinewhite.elwen.ui.theme.Green300
-import com.shinewhite.elwen.ui.theme.Green700
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,13 +48,16 @@ fun ChangeCoverSheet(
     gradientColors: List<Color>,
     onImagePicked: (Uri) -> Unit,
     onRemoveCover: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onVideoPicked: ((Uri) -> Unit)? = null
 ) {
+    val context = LocalContext.current
     val pickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            onImagePicked(uri)
+            val isVideo = context.contentResolver.getType(uri)?.startsWith("video/") == true
+            if (isVideo) onVideoPicked?.invoke(uri) else onImagePicked(uri)
             onDismiss()
         }
     }
@@ -67,18 +70,24 @@ fun ChangeCoverSheet(
         ChangeCoverContent(
             subtitle = subtitle,
             coverPath = coverPath,
+            hasCustomCover = hasCustomCover,
             gradientColors = gradientColors,
-            onGalleryClick = {
+            allowVideo = onVideoPicked != null,
+            onPhotoClick = {
                 pickerLauncher.launch(
                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            },
+            onVideoClick = {
+                pickerLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
                 )
             },
             onRemoveClick = {
                 onRemoveCover()
                 onDismiss()
             },
-            onCancelClick = onDismiss,
-            hasCustomCover = hasCustomCover
+            onCancelClick = onDismiss
         )
     }
 }
@@ -89,7 +98,9 @@ private fun ChangeCoverContent(
     coverPath: String?,
     hasCustomCover: Boolean,
     gradientColors: List<Color>,
-    onGalleryClick: () -> Unit,
+    allowVideo: Boolean,
+    onPhotoClick: () -> Unit,
+    onVideoClick: () -> Unit,
     onRemoveClick: () -> Unit,
     onCancelClick: () -> Unit
 ) {
@@ -131,11 +142,14 @@ private fun ChangeCoverContent(
             }
         }
 
-        CoverOptionRow(
-            icon = Icons.Rounded.Image,
-            label = "Choose from gallery",
-            onClick = onGalleryClick
-        )
+        CoverOptionRow(icon = Icons.Rounded.Image, label = "Choose a photo", onClick = onPhotoClick)
+        if (allowVideo) {
+            CoverOptionRow(
+                icon = Icons.Rounded.Videocam,
+                label = "Choose a video (up to 30 s)",
+                onClick = onVideoClick
+            )
+        }
         if (hasCustomCover) {
             CoverOptionRow(
                 icon = Icons.Rounded.Restore,
@@ -197,8 +211,10 @@ private fun ChangeCoverContentPreview() {
             subtitle = "Midnight Drive · Lunar Echo",
             coverPath = null,
             hasCustomCover = false,
-            gradientColors = listOf(Green700, Green300),
-            onGalleryClick = {},
+            gradientColors = coverGradientFor(1),
+            allowVideo = true,
+            onPhotoClick = {},
+            onVideoClick = {},
             onRemoveClick = {},
             onCancelClick = {}
         )

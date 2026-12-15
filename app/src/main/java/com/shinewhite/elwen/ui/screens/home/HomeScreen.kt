@@ -48,6 +48,7 @@ import com.shinewhite.elwen.ui.theme.ElwenTheme
 fun HomeScreen(
     onSearchClick: () -> Unit,
     onSeeAllClick: () -> Unit,
+    onOpenNowPlaying: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeScreenViewmodel = hiltViewModel()
 ) {
@@ -112,6 +113,8 @@ fun HomeScreen(
                 onSortOrderSelected = viewModel::onSortOrderSelected,
                 onSeeAllClick = onSeeAllClick,
                 onRemoveFromRecent = viewModel::onRemoveFromRecent,
+                onSongOpen = viewModel::onSongOpen,
+                onOpenNowPlaying = onOpenNowPlaying,
                 modifier = modifier
             )
         }
@@ -141,6 +144,8 @@ private fun HomeContent(
     onSortOrderSelected: (SongSortOrder) -> Unit,
     onSeeAllClick: () -> Unit,
     onRemoveFromRecent: (Song) -> Unit,
+    onSongOpen: (Song) -> Unit,
+    onOpenNowPlaying: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -179,7 +184,8 @@ private fun HomeContent(
                             isPlaying = isPlaying && song.id == currentSongId,
                             onPlayClick = { onSongClick(song) },
                             onFavoriteClick = { onFavoriteClick(song) },
-                            onRemoveFromRecent = { onRemoveFromRecent(song) }
+                            onRemoveFromRecent = { onRemoveFromRecent(song) },
+                            onClick = { onSongOpen(song); onOpenNowPlaying() }
                         )
                     }
                 }
@@ -242,6 +248,8 @@ private fun HomeScreenPreview() {
             onSeeAllClick = {},
             onSearchClick = {},
             onRemoveFromRecent = {},
+            onSongOpen = {},
+            onOpenNowPlaying = {},
         )
     }
 }

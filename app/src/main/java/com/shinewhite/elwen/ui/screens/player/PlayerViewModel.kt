@@ -77,7 +77,9 @@ class PlayerViewmodel @Inject constructor(
                     errorMessage = errorMessage,
                     playlistId = source?.id,
                     playlistCoverPath = source?.coverPath,
-                    sleepRemainingMs = sleepMs
+                    sleepRemainingMs = sleepMs,
+                    coverVideoPath = song?.coverVideoPath,
+                    lyrics = song?.lyrics,
                 )
             }.collect { _uiState.value = it }
         }
@@ -126,4 +128,22 @@ class PlayerViewmodel @Inject constructor(
     fun onStartSleepTimer(durationMs: Long) = playerController.startSleepTimer(durationMs)
 
     fun onCancelSleepTimer() = playerController.cancelSleepTimer()
+
+    fun onVideoCoverPicked(uri: Uri) {
+        val songId = _uiState.value.songId ?: return
+        error.value = null
+        viewModelScope.launch {
+            songRepository.setVideoCover(songId, uri)
+                .onFailure { error.value = it.message ?: "Could not set the video" }
+        }
+    }
+
+    fun onLyricsSaved(text: String?) {
+        val songId = _uiState.value.songId ?: return
+        error.value = null
+        viewModelScope.launch {
+            songRepository.setLyrics(songId, text?.trim()?.takeIf { it.isNotEmpty() })
+                .onFailure { error.value = it.message ?: "Could not save the lyrics" }
+        }
+    }
 }
