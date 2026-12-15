@@ -22,14 +22,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -37,6 +43,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shinewhite.elwen.ui.components.ElwenScreenHeader
 import com.shinewhite.elwen.ui.components.glass
+import com.shinewhite.elwen.ui.screens.player.EqualizerSheet
 import com.shinewhite.elwen.ui.theme.ElwenDimens
 import com.shinewhite.elwen.ui.theme.ElwenPalette
 import com.shinewhite.elwen.ui.theme.ElwenTheme
@@ -51,13 +58,17 @@ fun SettingsScreen(
     viewModel: SettingsScreenViewmodel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var showEqualizer by remember { mutableStateOf(false) }
 
     SettingsContent(
         state = state,
         onSearchClick = onSearchClick,
         onThemeSelected = viewModel::onThemeSelected,
+        onEqualizerClick = { showEqualizer = true },
         modifier = modifier
     )
+
+    if (showEqualizer) EqualizerSheet(onDismiss = { showEqualizer = false })
 }
 
 @Composable
@@ -65,6 +76,7 @@ private fun SettingsContent(
     state: SettingsUiState,
     onSearchClick: () -> Unit,
     onThemeSelected: (String) -> Unit,
+    onEqualizerClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -99,6 +111,24 @@ private fun SettingsContent(
                 modifier = Modifier
                     .animateItem()
                     .padding(horizontal = ElwenDimens.screenPadding)
+            )
+        }
+        item {
+            Text(
+                text = "SOUND",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = ElwenDimens.screenPadding, end = ElwenDimens.screenPadding, top = 10.dp)
+            )
+        }
+        item {
+            SettingsRow(
+                icon = Icons.Rounded.Tune,
+                title = "Equalizer",
+                subtitle = "Bands, speed and pitch",
+                onClick = onEqualizerClick,
+                modifier = Modifier.padding(horizontal = ElwenDimens.screenPadding)
             )
         }
     }
@@ -176,6 +206,58 @@ private fun SwatchStack(colors: List<Color>) {
     }
 }
 
+@Composable
+fun SettingsRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .glass(RoundedCornerShape(22.dp), fillAlpha = 0.08f)
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = colors.onBackground,
+            modifier = Modifier
+                .size(40.dp)
+                .background(colors.primaryContainer.copy(alpha = 0.7f), CircleShape)
+                .padding(10.dp)
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.onBackground
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.primary
+            )
+        }
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = colors.primary
+        )
+    }
+}
+
 @Preview(showBackground = true, backgroundColor = 0xFF051F20)
 @Composable
 private fun SettingsContentPreview() {
@@ -183,7 +265,8 @@ private fun SettingsContentPreview() {
         SettingsContent(
             state = SettingsUiState(selectedThemeId = "wine"),
             onSearchClick = {},
-            onThemeSelected = {}
+            onThemeSelected = {},
+            onEqualizerClick = {}
         )
     }
 }
